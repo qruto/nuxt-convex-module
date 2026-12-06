@@ -2,7 +2,7 @@ import type { ClientApi } from '@convex-dev/r2'
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h, provide } from 'vue'
-import { uploadWithProgress } from '../../src/runtime/r2/upstream/client/upload'
+import { uploadWithProgress } from '@convex-dev/r2/browser'
 import { useUploadFile } from '../../src/runtime/r2/vue/index'
 import { ConvexClientKey, type ConvexVueClient } from '../../src/runtime/vue/client'
 
@@ -13,7 +13,7 @@ import { ConvexClientKey, type ConvexVueClient } from '../../src/runtime/vue/cli
 const mockMutation = vi.fn()
 const mockClient = { mutation: mockMutation } as unknown as ConvexVueClient
 
-vi.mock('../../src/runtime/r2/upstream/client/upload', () => ({
+vi.mock('@convex-dev/r2/browser', () => ({
   uploadWithProgress: vi.fn(),
 }))
 

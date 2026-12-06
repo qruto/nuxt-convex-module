@@ -36,7 +36,7 @@ Docs: https://nuxt-convex-module.dev/raw/components/presence.md
 ## R2
 
 ```bash
-npm i @convex-dev/r2@~0.10.0
+npm i @convex-dev/r2@~0.11.0
 ```
 
 Convex side: `new R2(components.r2)` with the bucket's `R2_*` environment variables (ask the user for them, never invent them), and `export const { generateUploadUrl, syncMetadata } = r2.clientApi<DataModel>({ checkUpload, onUpload })`.

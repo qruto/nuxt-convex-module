@@ -6,7 +6,7 @@
 // (2026-09-14: "less dark, aligned with the container, concave").
 //
 // The peer ranges arrive as props from the markdown (`:landing-version-chip
-// {nuxt="≥ 4.6" vue="≥ 3.5" convex="≥ 1.46"}`) — they are the page's copy,
+// {nuxt="≥ 4.6" vue="≥ 3.5" convex="≥ 1.49"}`) — they are the page's copy,
 // and the strip needs them as label/figure pairs rather than as one
 // sentence to split.
 const props = defineProps<{

@@ -7,8 +7,7 @@
  */
 import type { ClientApi } from '@convex-dev/r2'
 import { useConvexOrThrow } from '../../vue/client'
-// PARITY: D-21 — the package exports this helper from no entry, so it is copied.
-import { uploadWithProgress } from '../upstream/client/upload'
+import { uploadWithProgress } from '@convex-dev/r2/browser'
 
 /**
  * A composable that allows you to upload a file to R2.

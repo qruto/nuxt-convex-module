@@ -61,7 +61,7 @@ provideConvexAuth({
 ## Better Auth
 
 ```bash
-npm i @convex-dev/better-auth@~0.13.0 better-auth@~1.7.16
+npm i @convex-dev/better-auth@~0.13.0 better-auth@~1.7.25
 ```
 
 **What the module adds on its own:**

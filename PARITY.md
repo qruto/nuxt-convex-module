@@ -14,13 +14,13 @@ are in [AGENTS.md](./AGENTS.md).
 | Upstream package | Baseline version | Diffed against |
 |---|---|---|
 | `convex` (`/react`, `/nextjs`, `/react-clerk`, `/react-auth0`) | **1.51.0** | tag `npm/1.51.0` in [convex/convex-js](https://github.com/convex/convex-js) |
-| `convex-helpers` (`/react`, `/react/cache`, `/react/sessions`) | **0.1.136** | tag `v0.1.136` in [get-convex/convex-helpers](https://github.com/get-convex/convex-helpers), under `packages/convex-helpers` |
-| `@convex-dev/better-auth` | **0.13.0** | tag `v0.13.0` in [convex/better-auth](https://github.com/convex/better-auth) |
+| `convex-helpers` (`/react`, `/react/cache`, `/react/sessions`) | **0.1.138** | tag `v0.1.138` in [get-convex/convex-helpers](https://github.com/get-convex/convex-helpers), under `packages/convex-helpers` |
+| `@convex-dev/better-auth` | **0.13.1** | tag `v0.13.1` in [convex/better-auth](https://github.com/convex/better-auth) |
 | `@convex-dev/auth` | **2.1.0** | tag `v2.1.0` in [convex/convex-auth](https://github.com/convex/convex-auth), under `packages/core` |
 | `@convex-dev/persistent-text-streaming` | **0.3.5** | tag `v0.3.5` in [get-convex/persistent-text-streaming](https://github.com/get-convex/persistent-text-streaming) |
-| `@convex-dev/polar` | **0.9.2** | tag `v0.9.2` in [convex/polar](https://github.com/convex/polar) |
-| `@convex-dev/presence` | **0.4.0** | tag `v0.4.0` in [convex/presence](https://github.com/convex/presence) |
-| `@convex-dev/r2` | **0.10.4** | tag `v0.10.4` in [get-convex/r2](https://github.com/get-convex/r2) |
+| `@convex-dev/polar` | **0.9.3** | tag `v0.9.3` in [convex/polar](https://github.com/convex/polar) |
+| `@convex-dev/presence` | **0.4.1** | tag `v0.4.1` in [convex/presence](https://github.com/convex/presence) |
+| `@convex-dev/r2` | **0.11.0** | tag `v0.11.0` in [get-convex/r2](https://github.com/get-convex/r2) |
 | `@convex-dev/rate-limiter` | **0.4.3** | tag `v0.4.3` in [convex/rate-limiter](https://github.com/convex/rate-limiter) |
 
 A baseline is the version the ported files were diffed against — not what a consumer may
@@ -67,7 +67,7 @@ when the component is installed, and each sits on **its own** baseline.
 | `@convex-dev/persistent-text-streaming` — `svelte` and `react`: `useStream` | `src/runtime/persistent-text-streaming/vue/index.ts` | Complete · D-01, D-22 |
 | `@convex-dev/presence` — `react`: `usePresence`; `facepile`: `<FacePile>` | `src/runtime/presence/vue/**` | Complete · D-01, F-06 |
 | `@convex-dev/presence` — `react-native` | — | Out of scope: the module has no React Native target |
-| `@convex-dev/r2` — `vue`, `react`, `svelte`: `useUploadFile` | `src/runtime/r2/vue/index.ts` | Complete · D-21 |
+| `@convex-dev/r2` — `vue`, `react`, `svelte`: `useUploadFile` | `src/runtime/r2/vue/index.ts` | Complete |
 | `@convex-dev/rate-limiter` — `react`: `useRateLimit` | `src/runtime/rate-limiter/vue/index.ts` | Complete · D-01 |
 | `convex-helpers` — `react/sessions`: `<SessionProvider>`, the `useSession*` hooks, `ConvexReactSessionClient` | `src/runtime/convex-helpers/vue/sessions.ts` | Complete · N-19, D-01 |
 | `convex-helpers` — `react/cache`: `<ConvexQueryCacheProvider>` and the cached `useQuery`, `useQueries`, `usePaginatedQuery` | `src/runtime/convex-helpers/vue/cache/**` | Complete · N-18, N-19, D-01 |
@@ -223,7 +223,6 @@ source.
 | presence `react/useSingleFlight.ts` | `presence/vue/use-single-flight.ts` |
 | presence `facepile/index.tsx` — `FacePile` | `presence/vue/facepile.ts` — the stylesheet is the package's own `@convex-dev/presence/facepile.css` |
 | r2 `vue/index.ts` — `useUploadFile` | `r2/vue/index.ts` — the module's client where upstream imports `convex-vue`'s |
-| r2 `client/upload.ts` — `uploadWithProgress` | `r2/upstream/client/upload.ts`, copied (D-21) |
 | rate-limiter `react/index.ts` — `useRateLimit` | `rate-limiter/vue/index.ts` — `opts` is a value, a ref or a getter (N-05), `status` is a ref (N-06) |
 
 **Port-only files** — no upstream origin; each is an `A-*` entry in [§3.3](#33-port-only-additions-a-)
@@ -403,7 +402,7 @@ for free — removing one would break the behaviour, not restore it.
 ##### D-03 — `isAuthenticated` counts session data without a nested `session`
 
 - **Kind** · a wider reading of Better Auth's session data
-- **Upstream** · `@convex-dev/better-auth@0.13.0` `react/index.tsx` — `Boolean(session?.session) || isSsrTokenActive`
+- **Upstream** · `@convex-dev/better-auth@0.13.1` `react/index.tsx` — `Boolean(session?.session) || isSsrTokenActive`
 - **Port** · [`better-auth/vue/use-better-auth.ts`](./src/runtime/better-auth/vue/use-better-auth.ts)
 - **Pinned by** · `test/unit/auth/vue/use-better-auth.test.ts` — "treats a settled missing session as
   unauthenticated even with a stale cached token", "does not bring a token back when a signed-out
@@ -419,7 +418,7 @@ for free — removing one would break the behaviour, not restore it.
 
 - **Kind** · undici decompresses transparently but leaves the headers describing the compressed body;
   the upstream connection's hop-by-hop headers describe the Convex leg, not the relayed reply
-- **Upstream** · `@convex-dev/better-auth@0.13.0` `nextjs/index.ts` — `return fetch(nextUrl, init)`
+- **Upstream** · `@convex-dev/better-auth@0.13.1` `nextjs/index.ts` — `return fetch(nextUrl, init)`
 - **Port** · [`better-auth/nuxt/server.ts`](./src/runtime/better-auth/nuxt/server.ts) — `handler`
 - **Pinned by** · `test/unit/auth/nuxt/server.test.ts` — "strips stale content-encoding/length
   from the proxied response" and "drops the upstream connection's hop-by-hop headers from the proxied
@@ -437,7 +436,7 @@ for free — removing one would break the behaviour, not restore it.
 ##### D-13 — a server render reads its own token store and a pending session
 
 - **Kind** · React state is per render; a Vue composable's module scope is per Nitro process
-- **Upstream** · `@convex-dev/better-auth@0.13.0` `react/index.tsx` — `useState(...)` for the SSR token inside
+- **Upstream** · `@convex-dev/better-auth@0.13.1` `react/index.tsx` — `useState(...)` for the SSR token inside
   `useUseAuthFromBetterAuth`, and better-auth's `useSession()` store
 - **Port** · [`better-auth/vue/use-better-auth.ts`](./src/runtime/better-auth/vue/use-better-auth.ts) —
   `useTokenStore`, `serverSession`; [`better-auth/vue/token-store.ts`](./src/runtime/better-auth/vue/token-store.ts) —
@@ -479,7 +478,7 @@ for free — removing one would break the behaviour, not restore it.
 ##### D-16 — only the latest token request writes the cache
 
 - **Kind** · one token store where upstream keeps the SSR token in state of its own
-- **Upstream** · `@convex-dev/better-auth@0.13.0` `react/index.tsx` — `fetchAccessToken`, which caches
+- **Upstream** · `@convex-dev/better-auth@0.13.1` `react/index.tsx` — `fetchAccessToken`, which caches
   every answer under the session it was asked for
 - **Port** · [`better-auth/vue/use-better-auth.ts`](./src/runtime/better-auth/vue/use-better-auth.ts) — `isLatest`
 - **Pinned by** · `test/unit/auth/vue/use-better-auth.test.ts` — "ignores a token that arrives after
@@ -508,7 +507,7 @@ for free — removing one would break the behaviour, not restore it.
 ##### D-18 — the Better Auth client loads on first use
 
 - **Kind** · a client upstream's app builds at import, here behind a dynamic import
-- **Upstream** · `@convex-dev/better-auth@0.13.0` `react/index.tsx` — `ConvexBetterAuthProvider` takes the `authClient` the
+- **Upstream** · `@convex-dev/better-auth@0.13.1` `react/index.tsx` — `ConvexBetterAuthProvider` takes the `authClient` the
   app created at module scope, and `useUseAuthFromBetterAuth` calls `authClient.useSession()` and `authClient.convex.token()`
 - **Port** · [`better-auth/vue/auth-client-loader.ts`](./src/runtime/better-auth/vue/auth-client-loader.ts) —
   `loadAuthClient`, `lazyAuthClient`, `deferAuthClient`;
@@ -537,7 +536,8 @@ for free — removing one would break the behaviour, not restore it.
   guarded route decides"), `test/unit/auth/nuxt/no-session-vary.test.ts`, `test/unit/auth-client-registration.test.ts` — "matches the file the alias
   resolved to, never a sibling of another extension", "matches a posix manifest key against a Windows
   target and root", "matches an alias that names a directory, by the index file it resolves to", "matches an alias
-  under a symlinked root, by the real path Vite transforms", `test/unit/auth/nuxt/middleware.test.ts` — "decides
+  under a symlinked root, by the real path Vite transforms", "finds the client in a chunk it shares with a page that
+  imports it statically, which the manifest names by file alone", `test/unit/auth/nuxt/middleware.test.ts` — "decides
   on the client's answer, not on a session settled without it", "lets a visitor the server's token covers through when the
   client cannot load", `test/unit/auth/vue/plugin-client.test.ts` — "loads it at
   startup for a cross-domain session kept in sessionStorage", `test/nuxt/auth/vue/cross-domain.test.ts` — "scrubs the token
@@ -559,7 +559,8 @@ for free — removing one would break the behaviour, not restore it.
   token; there the browser waits for a first use (a call, a token request, a guarded route, the tab coming
   back into view) and settles the session signed out after hydration, so a page that never needs the
   client never downloads it. A `?ott=` token or a session the cross-domain plugin saved in storage loads it
-  at startup, and the chunk is kept off Nuxt's prefetch list. An app that imports `authClient` statically
+  at startup, and the chunk is kept off Nuxt's prefetch list, also when a page that imports the client statically
+  shares it and the manifest names that chunk by its file alone. An app that imports `authClient` statically
   opts that page back in: the browser build appends a line to the client module that hands the client to the
   loader as it evaluates, so the session follows it either way. The flag is never set on a render other
   visitors may be served (Nitro's cached handler marks the render, a `cache`, `swr`, `isr` or `prerender` rule
@@ -585,7 +586,7 @@ for free — removing one would break the behaviour, not restore it.
 ##### D-19 — a client chunk a deploy removed reloads the page
 
 - **Kind** · a reload where upstream has nothing to load, following Nuxt's own route-chunk reload
-- **Upstream** · `@convex-dev/better-auth@0.13.0` `react/index.tsx` — the client is in the app's bundle, so a deploy
+- **Upstream** · `@convex-dev/better-auth@0.13.1` `react/index.tsx` — the client is in the app's bundle, so a deploy
   never leaves a page without it
 - **Port** · [`better-auth/nuxt/chunk-reload.client.ts`](./src/runtime/better-auth/nuxt/chunk-reload.client.ts) —
   `newerBuild`, `latestBuildURL`, registered from [`src/module.ts`](./src/module.ts) `registerBetterAuth`;
@@ -712,19 +713,6 @@ upstream routes through that client has to land somewhere else here.
   passkey client is the one file that imports `@simplewebauthn/browser`. `@convex-dev/auth`
   depends on that package, and the module names it as an optional peer so that a package manager
   with isolated installs links it to the module too. The `custom` entry does not import it.
-
-##### D-21 — R2's upload helper is a copy
-
-- **Upstream** · `@convex-dev/r2@0.10.4` `client/upload.ts`
-- **Port** · [`r2/upstream/client/upload.ts`](./src/runtime/r2/upstream/client/upload.ts) — `uploadWithProgress`
-- **Pinned by** · `test/unit/r2-upstream-copies.test.ts`; `test/plain-vue/r2-upload.test.ts`, which runs the copy
-- **Reported** · [convex/r2#101](https://github.com/convex/r2/pull/101)
-- **On sync** · copy the file again if it changed. When upstream exports it, delete the copy and
-  `r2-upstream-copies.test.ts`, and import `uploadWithProgress` from `@convex-dev/r2/browser` in
-  the composable and in the `plain-vue` tests `r2.test.ts` and `r2-upload.test.ts`
-- **Why** · the package exports it from no entry. Its own `vue` entry imports it, but that entry
-  also imports the community `convex-vue`, and the root entry pulls in the AWS SDK. The copy is
-  byte for byte, 34 lines.
 
 ##### D-22 — `useStream` follows the Svelte entry, not the React one
 
@@ -1158,7 +1146,7 @@ and its marker.
 #### F-01 — the JWT cache retries on auth errors; upstream retries on non-auth errors
 
 - **Kind** · inverted condition
-- **Upstream** · `@convex-dev/better-auth@0.13.0` `nextjs/index.ts` — `callWithToken`
+- **Upstream** · `@convex-dev/better-auth@0.13.1` `nextjs/index.ts` — `callWithToken`
 - **Port** · [`better-auth/nuxt/server.ts`](./src/runtime/better-auth/nuxt/server.ts)
 - **Pinned by** · `test/unit/auth/nuxt/server.test.ts` — "refreshes the token once when jwt cache
   marks the first error as auth-related", "rethrows non-auth errors without refreshing even
@@ -1174,7 +1162,7 @@ and its marker.
 #### F-02 — `window.open` gains `noopener`
 
 - **Kind** · security gap
-- **Upstream** · `@convex-dev/polar@0.9.2` `react/index.tsx` — `window.open(url, '_blank')`
+- **Upstream** · `@convex-dev/polar@0.9.3` `react/index.tsx` — `window.open(url, '_blank')`
 - **Port** · [`polar/vue/components.ts`](./src/runtime/polar/vue/components.ts) — `CheckoutLink`
 - **Pinned by** · `test/nuxt/billing-components.test.ts`
 - **Reported** · [convex/polar#93](https://github.com/convex/polar/pull/93)
@@ -1198,7 +1186,7 @@ and its marker.
 #### F-04 — `usePreloadedAuthQuery` declares the `undefined` it returns
 
 - **Kind** · wrong return type
-- **Upstream** · `@convex-dev/better-auth@0.13.0` `nextjs/client.tsx` — declares `| null`
+- **Upstream** · `@convex-dev/better-auth@0.13.1` `nextjs/client.tsx` — declares `| null`
 - **Port** · [`better-auth/vue/hydration.ts`](./src/runtime/better-auth/vue/hydration.ts)
 - **Pinned by** · `test/nuxt/preload-hydration.test.ts` — "keeps auth-preloaded data while auth
   loads, then clears for unauthenticated users"
@@ -1212,7 +1200,7 @@ and its marker.
 #### F-05 — a failed token refresh keeps the token it would have replaced
 
 - **Kind** · a transient failure read as a signed-out session
-- **Upstream** · `@convex-dev/better-auth@0.13.0` `react/index.tsx` — `fetchAccessToken`
+- **Upstream** · `@convex-dev/better-auth@0.13.1` `react/index.tsx` — `fetchAccessToken`
 - **Port** · [`better-auth/vue/use-better-auth.ts`](./src/runtime/better-auth/vue/use-better-auth.ts)
 - **Pinned by** · `test/unit/auth/vue/use-better-auth.test.ts` — "keeps the token when a refresh fails
   with the session still standing", "drops the token when the server says the session is gone",
@@ -1229,7 +1217,7 @@ and its marker.
 #### F-06 — the unload beacon disconnects through the given function
 
 - **Kind** · a session left online
-- **Upstream** · `@convex-dev/presence@0.4.0` `react/index.ts` — the `beforeunload` beacon posts `path: "presence:disconnect"`
+- **Upstream** · `@convex-dev/presence@0.4.1` `react/index.ts` — the `beforeunload` beacon posts `path: "presence:disconnect"`
 - **Port** · [`presence/vue/index.ts`](./src/runtime/presence/vue/index.ts)
 - **Pinned by** · `test/plain-vue/presence.test.ts` — "the unload beacon calls the disconnect function it was given"
 - **Reported** · [convex/presence#67](https://github.com/convex/presence/pull/67)
@@ -1242,7 +1230,7 @@ and its marker.
 #### F-07 — a failed heartbeat no longer stops presence
 
 - **Kind** · a session left offline
-- **Upstream** · `@convex-dev/presence@0.4.0` `react/useSingleFlight.ts` — `try { await firstReq } finally {}`
+- **Upstream** · `@convex-dev/presence@0.4.1` `react/useSingleFlight.ts` — `try { await firstReq } finally {}`
 - **Port** · [`presence/vue/use-single-flight.ts`](./src/runtime/presence/vue/use-single-flight.ts), and the heartbeat calls in [`presence/vue/index.ts`](./src/runtime/presence/vue/index.ts)
 - **Pinned by** · `test/plain-vue/presence.test.ts` — "heartbeats again after one fails"
 - **Reported** · not yet
@@ -1269,7 +1257,7 @@ and its marker.
 #### F-09 — a refreshed session ID reaches the session client
 
 - **Kind** · calls under a stale session
-- **Upstream** · `convex-helpers@0.1.136` `react/sessions.ts` — `refreshSessionId` sets the stored ID only
+- **Upstream** · `convex-helpers@0.1.138` `react/sessions.ts` — `refreshSessionId` sets the stored ID only
 - **Port** · [`convex-helpers/vue/sessions.ts`](./src/runtime/convex-helpers/vue/sessions.ts)
 - **Pinned by** · `test/plain-vue/convex-helpers-sessions.test.ts` — "a refresh reaches the session client too", "a store that already holds an ID passes it to the session client"
 - **Reported** · not yet
@@ -1284,7 +1272,7 @@ and its marker.
 #### F-10 — a session ID without `crypto.randomUUID`
 
 - **Kind** · a crash on an insecure origin
-- **Upstream** · `convex-helpers@0.1.136` `react/sessions.ts` — the default ID generator and `ConvexReactSessionClient` call `crypto.randomUUID`
+- **Upstream** · `convex-helpers@0.1.138` `react/sessions.ts` — the default ID generator and `ConvexReactSessionClient` call `crypto.randomUUID`
 - **Port** · `randomSessionId` in [`convex-helpers/vue/sessions.ts`](./src/runtime/convex-helpers/vue/sessions.ts)
 - **Pinned by** · `test/plain-vue/convex-helpers-sessions.test.ts` — "makes a UUID without crypto.randomUUID"
 - **Reported** · not yet
@@ -1376,8 +1364,8 @@ upstream change is noticed:
 `peerDependencies`, the [`STABILITY.md`](./STABILITY.md) table and the installation page's
 range table; `test/docs/docs-contract.test.ts` holds the last two to the first. A `convex` floor
 also moves in `website/package.json`, `templates/starter` and `examples/playground`. A range
-held by an add-on's own peer has a Dependabot ignore too: `@convex-dev/better-auth@0.13.0` peers
-`better-auth >=1.7.16 <1.8.0`, and `.github/dependabot.yml` holds Dependabot below 1.8. Both
+held by an add-on's own peer has a Dependabot ignore too: `@convex-dev/better-auth@0.13.1` peers
+`better-auth >=1.7.25 <1.8.0`, and `.github/dependabot.yml` holds Dependabot below 1.8. Both
 move only when the add-on's own peer range does.
 
 ### The gate
@@ -1388,6 +1376,11 @@ A sync runs the full gate in [`AGENTS.md`](./AGENTS.md#verification).
 
 | Date | Package | From → To | Commit | What was ported |
 |---|---|---|---|---|
+| 2026-12-06 | `@convex-dev/r2` | 0.10.4 → 0.11.0 | #211 | `uploadWithProgress` is exported now, from the new `@convex-dev/r2/browser` entry (`3df1c2d`, convex/r2#101), so D-21 is gone: `useUploadFile` imports it from there, and the copy and its test are deleted. The mapped `vue` entry and `client/upload.ts` are byte-identical to 0.10.4. The release's other change, built-in pagination for `listMetadata` with opaque cursors, runs on the deployment. The peer range moves to `>=0.11.0 <0.12.0`, the first version with the entry |
+| 2026-12-06 | `@convex-dev/better-auth` | 0.13.0 → 0.13.1 | #211 | Nothing: no commits in the mapped paths, and the published `react`, `nextjs`, `utils` and client plugin files are byte-identical; exports unchanged. The release supports Better Auth 1.7.22's verification consume, unblocks the OAuth Provider and MCP plugins and reads `?` in origin patterns as a wildcard, all on the deployment, and raises its `better-auth` peer to `>=1.7.25 <1.8.0`, so the module's moves to `~1.7.25` |
+| 2026-12-06 | `convex-helpers` | 0.1.136 → 0.1.138 | #211 | Nothing: no commits in `react.ts` or `react/`, and the published React files are byte-identical; exports unchanged. 0.1.137 supports Convex 1.49's function validators and raises its `convex` peer to `^1.49.0`, so the module's `convex` floor moves to `^1.49.0`; 0.1.138 fixes the CLI's API spec output |
+| 2026-12-06 | `@convex-dev/polar` | 0.9.2 → 0.9.3 | #211 | Nothing: no commits in `src/react`, and the published files are byte-identical; exports and peers unchanged. The release changes the test helper and the release tooling |
+| 2026-12-06 | `@convex-dev/presence` | 0.4.0 → 0.4.1 | #211 | Nothing: no commits in `src/react` or `src/facepile`, and the published files are byte-identical; exports and peers unchanged. The release changes the test helper and the release tooling |
 | 2026-11-20 | `@convex-dev/auth` | 2.0.0 → 2.1.0 | #195 | Two sign-in methods. Email magic link (`09a9242`): `useSendEmailMagicLink` and `useSignInWithEmailMagicLink`, at `convex-auth/methods/email-magic-link`. Discord (`8a9871f`): `useSignInWithDiscord`, at `convex-auth/methods/discord`. The copy of `methods/username-passkey/flows.ts` loses two comments (`a1693fd`). Not ported: the comments that commit removes from `methods/username-passkey/react.tsx` and `management/react.tsx`, which the port never carried; `normalizeExpectedOrigin` in `components/passkey/validation.ts` (`293dc8e`) and the Google profile's `hd` (`86e72cc`), which run on the deployment. The peer range stays `^2.0.0`; the two new methods need 2.1.0 |
 | 2026-11-20 | `convex` | 1.50.0 → 1.51.0 | #195 | Nothing: no commits in the mapped paths, `src/browser/sync`, `src/browser/http_client.ts` or `src/common`, and the published `src`, `dist/esm`, `dist/cjs` and `.d.ts` for `browser`, `react`, `nextjs`, `react-clerk`, `react-auth0` and `common` are byte-identical; exports, peers and `engines` unchanged. The release lets a Node action run with 2048 MiB of memory and changes the CLI |
 | 2026-11-20 | `convex-helpers` | 0.1.135 → 0.1.136 | #195 | Nothing: no commits in `react.ts` or `react/`, and the published files differ only in `server/crud` and `server/stream`, whose type declarations the release fixes; exports and peers unchanged |

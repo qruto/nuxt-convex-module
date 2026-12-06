@@ -1,10 +1,9 @@
-// PARITY: D-21
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { uploadWithProgress } from '../../src/runtime/r2/upstream/client/upload'
+import { uploadWithProgress } from '@convex-dev/r2/browser'
 
-// The upload helper the R2 composable copies from `@convex-dev/r2`. Neither
-// upstream nor `test/plain-vue/r2.test.ts`, which mocks it, runs it: here it
-// runs against a stand-in `XMLHttpRequest`.
+// The upload helper the R2 composable imports from `@convex-dev/r2/browser`.
+// `test/plain-vue/r2.test.ts` mocks it; here it runs against a stand-in
+// `XMLHttpRequest`, as the composable's uploads do in a browser.
 
 class FakeXhr {
   static last: FakeXhr
