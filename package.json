@@ -460,7 +460,7 @@
     "typescript": "~6.0.3",
     "vitest": "^5.0.5",
     "vue-tsc": "^3.3.13",
-    "ws": "^8.23.0"
+    "ws": "^8.23.1"
   },
   "publishConfig": {
     "access": "public"
