@@ -1,5 +1,41 @@
 # Changelog
 
+## v0.16.0
+
+[compare changes](https://github.com/qruto/nuxt-convex-module/compare/v0.15.2...v0.16.0)
+
+### 🚀 Enhancements
+
+#### Parity
+
+- ⚠️  Track r2 0.11 and better-auth 0.13.1, on Convex 1.49 and Better Auth 1.7.25 ([#211](https://github.com/qruto/nuxt-convex-module/pull/211))
+
+### 📖 Documentation
+
+#### Parity
+
+- Name what agent 0.7.11 exports for reading a stream without React ([#201](https://github.com/qruto/nuxt-convex-module/pull/201))
+
+### 🏡 Chore
+
+#### Dependencies
+
+- Bump fast-xml-parser ([#209](https://github.com/qruto/nuxt-convex-module/pull/209))
+
+### 🤖 CI
+
+#### Dependencies
+
+- Bump the actions group across 1 directory with 4 updates ([#206](https://github.com/qruto/nuxt-convex-module/pull/206))
+
+#### ⚠️ Breaking Changes
+
+- **parity:** ⚠️  Track r2 0.11 and better-auth 0.13.1, on Convex 1.49 and Better Auth 1.7.25 ([#211](https://github.com/qruto/nuxt-convex-module/pull/211))
+
+### ❤️ Contributors
+
+- Slava Razum ([@slavarazum](https://github.com/slavarazum))
+
 ## v0.15.2
 
 [compare changes](https://github.com/qruto/nuxt-convex-module/compare/v0.15.1...v0.15.2)
