@@ -5,6 +5,12 @@ import type { AuthClientConfig } from '@convex-dev/auth/browser'
 
 type AmbientSignIns = NonNullable<AuthClientConfig['ambientSignIns']>
 
-export type AmbientSignInClient = AmbientSignIns['signIns'][number]
+type UpstreamAmbientSignInClient = AmbientSignIns['signIns'][number]
+
+// An interface, where an alias would do: a declaration that infers this type
+// (the `ambientSignIns` prop of `<ConvexAuthProvider>`) names it from here.
+// Through an alias it would reach upstream's own file, which the package does
+// not export (TS2883).
+export interface AmbientSignInClient extends UpstreamAmbientSignInClient {}
 export type AuthSignInApi = AmbientSignIns['signInApi']
 export type AmbientSignInContext = Parameters<AmbientSignInClient['setup']>[0]

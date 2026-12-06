@@ -32,7 +32,7 @@ export const upstreamBaselines = {
   },
   'better-auth': {
     package: '@convex-dev/better-auth',
-    version: '0.13.0',
+    version: '0.13.1',
     entries: 'react + nextjs + client plugins',
   },
   'convex-auth': {
@@ -42,7 +42,7 @@ export const upstreamBaselines = {
   },
   'polar': {
     package: '@convex-dev/polar',
-    version: '0.9.2',
+    version: '0.9.3',
     entries: 'react components',
   },
   'rate-limiter': {
@@ -52,12 +52,12 @@ export const upstreamBaselines = {
   },
   'presence': {
     package: '@convex-dev/presence',
-    version: '0.4.0',
+    version: '0.4.1',
     entries: 'react + facepile',
   },
   'r2': {
     package: '@convex-dev/r2',
-    version: '0.10.4',
+    version: '0.11.0',
     entries: 'vue',
   },
   'persistent-text-streaming': {
@@ -67,7 +67,7 @@ export const upstreamBaselines = {
   },
   'convex-helpers': {
     package: 'convex-helpers',
-    version: '0.1.136',
+    version: '0.1.138',
     entries: 'react + react/cache + react/sessions',
   },
 } as const satisfies Record<string, UpstreamBaseline>

@@ -40,7 +40,7 @@ const BUILDERS = {
   'pm-create': (c: Commands, p: PmProps) => [c.create(p.template ?? '')],
 } satisfies Record<string, (c: Commands, p: PmProps) => string[]>
 
-export type PmTag = keyof typeof BUILDERS
+type PmTag = keyof typeof BUILDERS
 
 /** Whether an MDC tag is one of the `:pm-*` command blocks. */
 export const isPmTag = (tag: unknown): tag is PmTag => typeof tag === 'string' && tag in BUILDERS

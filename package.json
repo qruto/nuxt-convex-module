@@ -346,7 +346,7 @@
     "check:consumer-types": "node scripts/check-consumer-types.mjs"
   },
   "dependencies": {
-    "@nuxt/kit": "^4.7.1",
+    "@nuxt/kit": "^4.6.4",
     "std-env": "^4.2.0"
   },
   "peerDependencies": {
@@ -357,12 +357,12 @@
     "@convex-dev/persistent-text-streaming": ">=0.3.0 <0.4.0",
     "@convex-dev/polar": ">=0.9.0 <0.10.0",
     "@convex-dev/presence": ">=0.4.0 <0.5.0",
-    "@convex-dev/r2": ">=0.10.0 <0.11.0",
+    "@convex-dev/r2": ">=0.11.0 <0.12.0",
     "@convex-dev/rate-limiter": ">=0.4.0 <0.5.0",
     "@polar-sh/checkout": "^0.6.0",
     "@simplewebauthn/browser": "^14.0.0",
-    "better-auth": "~1.7.16",
-    "convex": "^1.46.0",
+    "better-auth": "~1.7.25",
+    "convex": "^1.49.0",
     "convex-helpers": ">=0.1.135 <0.2.0",
     "nuxt-security": "^2.6.0",
     "vue": "^3.5.0"
@@ -442,7 +442,7 @@
     "better-auth": "~1.7.29",
     "changelogen": "^0.6.2",
     "convex": "^1.51.0",
-    "convex-helpers": "^0.1.137",
+    "convex-helpers": "^0.1.138",
     "eslint": "^10.16.0",
     "fallow": "3.50.0",
     "happy-dom": "^21.0.4",
