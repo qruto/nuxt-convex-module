@@ -109,6 +109,21 @@ export function registerAuthClientOnEvaluation(resolver: Resolver, nuxt: Nuxt): 
  */
 export function keepAuthClientOffPrefetch(nuxt: Nuxt): void {
   const files = authClientFiles(nuxt)
+  // The chunks the browser build wrote the client into, by file name. When a
+  // page imports the client statically too, the bundler puts it in a chunk
+  // the page shares with the entry's `import()`, and the manifest names that
+  // chunk by its file alone (`_<hash>.js`, no `src`).
+  const chunks = new Set<string>()
+  addVitePlugin({
+    name: 'nuxt-convex-module:auth-client-chunk',
+    async generateBundle(_options, bundle) {
+      const targets = await files()
+      for (const output of Object.values(bundle)) {
+        if (output.type === 'chunk' && !output.isEntry && output.moduleIds.some(id => targets.some(target => sameModule(id.split('?')[0]!, target))))
+          chunks.add(basename(output.fileName))
+      }
+    },
+  }, { server: false })
   nuxt.hook('build:manifest', async (manifest) => {
     const targets = await files()
     if (targets.length === 0) return
@@ -116,7 +131,8 @@ export function keepAuthClientOffPrefetch(nuxt: Nuxt): void {
     // unless the app sets `vite.root`; a symlinked root is tried both ways.
     const root = nuxt.options.vite?.root ?? nuxt.options.srcDir
     const roots = [...new Set([root, real(root)])]
-    const isAuthClient = (key: string) => roots.some(base => targets.some(target => manifestKeyMatches(manifest[key]?.src ?? key, base, target)))
+    const isAuthClient = (key: string) => chunks.has(basename(manifest[key]?.file ?? ''))
+      || roots.some(base => targets.some(target => manifestKeyMatches(manifest[key]?.src ?? key, base, target)))
     const keys = new Set(Object.keys(manifest).filter(isAuthClient))
     if (keys.size === 0) return
     // As Nuxt keeps page chunks off it: a dynamic import listed here is prefetched.
