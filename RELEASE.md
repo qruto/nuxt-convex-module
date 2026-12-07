@@ -167,6 +167,21 @@ guard is deliberate — don't re-run past it. `re-stage: vX.Y.Z` is the way back
 on `main`. If something else merged in the meantime it will refuse — prepare a fresh release
 rather than tagging the wrong commit.
 
+**`Tag the release commit` fails with "refusing to allow a GitHub App to create or update
+workflow … without `workflows` permission".** A file under `.github/workflows/` changed on `main`
+after the release commit, usually an actions bump merged while the run waited for approval. The
+run's token may not change workflow files, and GitHub reads a tag on an older commit as such a
+change, so it refuses. Nothing was written. Push the tag yourself, then run **Release** with
+`re-stage: vX.Y.Z`:
+
+```sh
+git tag vX.Y.Z <release-commit>
+git push origin refs/tags/vX.Y.Z
+```
+
+To avoid it, approve the run before merging anything that touches `.github/workflows/`. v0.16.0
+was released this way.
+
 ## Why it's built this way
 
 ### The release commit is a normal pull request
