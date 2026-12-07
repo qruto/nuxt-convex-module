@@ -51,25 +51,25 @@ importers:
         version: 21.3.0
       '@convex-dev/auth':
         specifier: ^2.1.0
-        version: 2.1.0(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
+        version: 2.1.0(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
       '@convex-dev/better-auth':
         specifier: ^0.13.1
-        version: 0.13.1(@standard-schema/spec@1.1.0)(better-auth@1.7.29(@opentelemetry/api@1.9.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@5.1.2)(vue@3.5.46(typescript@6.0.3)))(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)
+        version: 0.13.1(@standard-schema/spec@1.1.0)(better-auth@1.7.29(@opentelemetry/api@1.9.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@5.1.2)(vue@3.5.46(typescript@6.0.3)))(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)
       '@convex-dev/persistent-text-streaming':
         specifier: ^0.3.5
-        version: 0.3.5(convex@1.51.0(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 0.3.5(convex@1.51.1(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@convex-dev/polar':
         specifier: ^0.9.3
-        version: 0.9.3(@polar-sh/checkout@0.6.0(@stripe/react-stripe-js@5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@stripe/stripe-js@8.11.0)(react@19.2.8))(@polar-sh/sdk@0.49.0)(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
+        version: 0.9.3(@polar-sh/checkout@0.6.0(@stripe/react-stripe-js@5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@stripe/stripe-js@8.11.0)(react@19.2.8))(@polar-sh/sdk@0.49.0)(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
       '@convex-dev/presence':
         specifier: ^0.4.1
-        version: 0.4.1(convex@1.51.0(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        version: 0.4.1(convex@1.51.1(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       '@convex-dev/r2':
         specifier: ^0.11.0
-        version: 0.11.0(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@10.2.2)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)
+        version: 0.11.0(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@10.2.2)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)
       '@convex-dev/rate-limiter':
         specifier: ^0.4.3
-        version: 0.4.3(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
+        version: 0.4.3(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
       '@nuxt/devtools':
         specifier: ^4.0.0
         version: 4.3.0(11f3c66fa3859a039b21995c79048309)
@@ -122,11 +122,11 @@ importers:
         specifier: ^0.6.2
         version: 0.6.2(magicast@0.5.5)
       convex:
-        specifier: ^1.51.0
-        version: 1.51.0(react@19.2.8)
+        specifier: ^1.51.1
+        version: 1.51.1(react@19.2.8)
       convex-helpers:
         specifier: ^0.1.138
-        version: 0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
+        version: 0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
       eslint:
         specifier: ^10.16.0
         version: 10.16.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -204,16 +204,16 @@ importers:
     dependencies:
       '@convex-dev/polar':
         specifier: ^0.9.3
-        version: 0.9.3(@polar-sh/checkout@0.6.0(@stripe/react-stripe-js@5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@stripe/stripe-js@8.11.0)(react@19.2.8))(@polar-sh/sdk@0.49.0)(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
+        version: 0.9.3(@polar-sh/checkout@0.6.0(@stripe/react-stripe-js@5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@stripe/stripe-js@8.11.0)(react@19.2.8))(@polar-sh/sdk@0.49.0)(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
       '@convex-dev/rate-limiter':
         specifier: ^0.4.2
-        version: 0.4.3(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
+        version: 0.4.3(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
       '@polar-sh/checkout':
         specifier: ^0.6.0
         version: 0.6.0(@stripe/react-stripe-js@5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@stripe/stripe-js@8.11.0)(react@19.2.8)
       convex:
-        specifier: ^1.51.0
-        version: 1.51.0(react@19.2.8)
+        specifier: ^1.51.1
+        version: 1.51.1(react@19.2.8)
       docus:
         specifier: ^5.15.1
         version: 5.15.1(0723bc7ac66ee0f381c342184f25813d)
@@ -5892,8 +5892,8 @@ packages:
       zod:
         optional: true
 
-  convex@1.51.0:
-    resolution: {integrity: sha512-Y5gS+JmT2JBq76S3CrQDrdL/Ijs4ZRKsvz3cu5EmHf/QxW18QrHunb5j9WC6lAbWbWc/gvmqpa5lvXzLXFQVJA==}
+  convex@1.51.1:
+    resolution: {integrity: sha512-LAtNLHcSmLJrzIGi+NieEqeDrRv5APTeNFaNsp7PVY98LM4e5VDZer8JRoGe0mXCcg2oAVOUTsP4QjivKkOiow==}
     engines: {node: '>=22.0.0', npm: '>=7.0.0'}
     hasBin: true
     peerDependencies:
@@ -11186,17 +11186,17 @@ snapshots:
 
   '@conventional-changelog/template@1.4.0': {}
 
-  '@convex-dev/action-retrier@0.3.1(convex@1.51.0(react@19.2.8))':
+  '@convex-dev/action-retrier@0.3.1(convex@1.51.1(react@19.2.8))':
     dependencies:
-      convex: 1.51.0(react@19.2.8)
+      convex: 1.51.1(react@19.2.8)
 
-  '@convex-dev/auth@2.1.0(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)':
+  '@convex-dev/auth@2.1.0(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)':
     dependencies:
-      '@convex-dev/batch-worker': 0.3.5(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
-      '@convex-dev/rate-limiter': 0.3.2(convex@1.51.0(react@19.2.8))(react@19.2.8)
+      '@convex-dev/batch-worker': 0.3.5(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
+      '@convex-dev/rate-limiter': 0.3.2(convex@1.51.1(react@19.2.8))(react@19.2.8)
       '@simplewebauthn/browser': 14.0.0
       '@simplewebauthn/server': 14.1.0
-      convex: 1.51.0(react@19.2.8)
+      convex: 1.51.1(react@19.2.8)
       cookie: 1.1.1
       jose: 5.10.0
       password-hash-wasm: 0.0.0
@@ -11209,15 +11209,15 @@ snapshots:
       - typescript
       - zod
 
-  '@convex-dev/batch-worker@0.2.2(convex@1.51.0(react@19.2.8))(react@19.2.8)':
+  '@convex-dev/batch-worker@0.2.2(convex@1.51.1(react@19.2.8))(react@19.2.8)':
     dependencies:
-      convex: 1.51.0(react@19.2.8)
+      convex: 1.51.1(react@19.2.8)
       react: 19.2.8
 
-  '@convex-dev/batch-worker@0.3.5(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)':
+  '@convex-dev/batch-worker@0.3.5(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)':
     dependencies:
-      convex: 1.51.0(react@19.2.8)
-      convex-helpers: 0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
+      convex: 1.51.1(react@19.2.8)
+      convex-helpers: 0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
     transitivePeerDependencies:
       - '@standard-schema/spec'
       - hono
@@ -11226,13 +11226,13 @@ snapshots:
       - typescript
       - zod
 
-  '@convex-dev/better-auth@0.13.1(@standard-schema/spec@1.1.0)(better-auth@1.7.29(@opentelemetry/api@1.9.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@5.1.2)(vue@3.5.46(typescript@6.0.3)))(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)':
+  '@convex-dev/better-auth@0.13.1(@standard-schema/spec@1.1.0)(better-auth@1.7.29(@opentelemetry/api@1.9.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@5.1.2)(vue@3.5.46(typescript@6.0.3)))(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)':
     dependencies:
       '@better-fetch/fetch': 1.3.3
       better-auth: 1.7.29(@opentelemetry/api@1.9.1)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(vitest@5.1.2)(vue@3.5.46(typescript@6.0.3))
       common-tags: 1.8.2
-      convex: 1.51.0(react@19.2.8)
-      convex-helpers: 0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
+      convex: 1.51.1(react@19.2.8)
+      convex-helpers: 0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
       jose: 6.2.10
       react: 19.2.8
       semver: 7.8.6
@@ -11244,20 +11244,20 @@ snapshots:
       - prettier
       - typescript
 
-  '@convex-dev/persistent-text-streaming@0.3.5(convex@1.51.0(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@convex-dev/persistent-text-streaming@0.3.5(convex@1.51.1(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
-      convex: 1.51.0(react@19.2.8)
+      convex: 1.51.1(react@19.2.8)
     optionalDependencies:
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
 
-  '@convex-dev/polar@0.9.3(@polar-sh/checkout@0.6.0(@stripe/react-stripe-js@5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@stripe/stripe-js@8.11.0)(react@19.2.8))(@polar-sh/sdk@0.49.0)(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)':
+  '@convex-dev/polar@0.9.3(@polar-sh/checkout@0.6.0(@stripe/react-stripe-js@5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@stripe/stripe-js@8.11.0)(react@19.2.8))(@polar-sh/sdk@0.49.0)(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)':
     dependencies:
       '@polar-sh/checkout': 0.6.0(@stripe/react-stripe-js@5.6.1(@stripe/stripe-js@8.11.0)(react-dom@19.2.8(react@19.2.8))(react@19.2.8))(@stripe/stripe-js@8.11.0)(react@19.2.8)
       '@polar-sh/sdk': 0.49.0
       buffer: 6.0.3
-      convex: 1.51.0(react@19.2.8)
-      convex-helpers: 0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
+      convex: 1.51.1(react@19.2.8)
+      convex-helpers: 0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
       remeda: 2.45.0
@@ -11269,20 +11269,20 @@ snapshots:
       - typescript
       - zod
 
-  '@convex-dev/presence@0.4.1(convex@1.51.0(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@convex-dev/presence@0.4.1(convex@1.51.1(react@19.2.8))(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
-      '@convex-dev/batch-worker': 0.2.2(convex@1.51.0(react@19.2.8))(react@19.2.8)
-      convex: 1.51.0(react@19.2.8)
+      '@convex-dev/batch-worker': 0.2.2(convex@1.51.1(react@19.2.8))(react@19.2.8)
+      convex: 1.51.1(react@19.2.8)
       react: 19.2.8
       react-dom: 19.2.8(react@19.2.8)
 
-  '@convex-dev/r2@0.11.0(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@10.2.2)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)':
+  '@convex-dev/r2@0.11.0(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(supports-color@10.2.2)(typescript@6.0.3)(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)':
     dependencies:
       '@aws-sdk/client-s3': 3.1169.0
       '@aws-sdk/s3-request-presigner': 3.1169.0
-      '@convex-dev/action-retrier': 0.3.1(convex@1.51.0(react@19.2.8))
-      convex: 1.51.0(react@19.2.8)
-      convex-helpers: 0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
+      '@convex-dev/action-retrier': 0.3.1(convex@1.51.1(react@19.2.8))
+      convex: 1.51.1(react@19.2.8)
+      convex-helpers: 0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
       file-type: 21.3.4(supports-color@10.2.2)
       uuid: 14.0.3
     optionalDependencies:
@@ -11297,16 +11297,16 @@ snapshots:
       - typescript
       - zod
 
-  '@convex-dev/rate-limiter@0.3.2(convex@1.51.0(react@19.2.8))(react@19.2.8)':
+  '@convex-dev/rate-limiter@0.3.2(convex@1.51.1(react@19.2.8))(react@19.2.8)':
     dependencies:
-      convex: 1.51.0(react@19.2.8)
+      convex: 1.51.1(react@19.2.8)
     optionalDependencies:
       react: 19.2.8
 
-  '@convex-dev/rate-limiter@0.4.3(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)':
+  '@convex-dev/rate-limiter@0.4.3(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)':
     dependencies:
-      '@convex-dev/batch-worker': 0.3.5(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
-      convex: 1.51.0(react@19.2.8)
+      '@convex-dev/batch-worker': 0.3.5(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7)
+      convex: 1.51.1(react@19.2.8)
     optionalDependencies:
       react: 19.2.8
     transitivePeerDependencies:
@@ -17556,9 +17556,9 @@ snapshots:
 
   convert-source-map@2.0.0: {}
 
-  convex-helpers@0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.0(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7):
+  convex-helpers@0.1.138(@standard-schema/spec@1.1.0)(convex@1.51.1(react@19.2.8))(hono@4.13.18)(prettier@3.9.10)(react@19.2.8)(typescript@6.0.3)(zod@4.6.7):
     dependencies:
-      convex: 1.51.0(react@19.2.8)
+      convex: 1.51.1(react@19.2.8)
     optionalDependencies:
       '@standard-schema/spec': 1.1.0
       hono: 4.13.18
@@ -17567,7 +17567,7 @@ snapshots:
       typescript: 6.0.3
       zod: 4.6.7
 
-  convex@1.51.0(react@19.2.8):
+  convex@1.51.1(react@19.2.8):
     dependencies:
       esbuild: 0.27.0
       prettier: 3.9.10
