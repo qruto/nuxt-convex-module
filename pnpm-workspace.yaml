@@ -116,6 +116,12 @@ overrides:
   # through Nuxt's Vite builder, so this is dev-only — but again, the fix is a
   # patch release inside the existing range.
   nanoid: ^3.3.18
+  # js-beautify@2.0.3 (via @vue/test-utils, dev-only) asks for glob ^13.0.6. No
+  # 13.x release fixes the `ignore` brace-expansion limit or the absolute
+  # `ignore` bypass, both fixed in 14.0.6. js-beautify loads glob only in its
+  # CLI, which the test utils never run, and glob 14 keeps `globSync`. Remove
+  # when js-beautify allows ^14.
+  'js-beautify>glob': ^14.0.7
   # @nuxt/ui@4.11.0 (through docus) pins @tiptap/core 3.29.2, below the
   # prototype-pollution fix in 3.30.4: `mergeAttributes()` turned an own
   # `__proto__` key into an inherited one. It is only the docs site's editor and
