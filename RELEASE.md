@@ -171,16 +171,16 @@ rather than tagging the wrong commit.
 workflow … without `workflows` permission".** A file under `.github/workflows/` changed on `main`
 after the release commit, usually an actions bump merged while the run waited for approval. The
 run's token may not change workflow files, and GitHub reads a tag on an older commit as such a
-change, so it refuses. Nothing was written. Push the tag yourself, then run **Release** with
-`re-stage: vX.Y.Z`:
+change, so it refuses. Nothing was written. Tag the commit the failed run checked out, which
+already passed the version check, then run **Release** with `re-stage: vX.Y.Z`:
 
 ```sh
-git tag vX.Y.Z <release-commit>
-git push origin refs/tags/vX.Y.Z
+sha=$(gh run view <run-id> --json headSha --jq .headSha)
+git tag vX.Y.Z "$sha" && git push origin refs/tags/vX.Y.Z
 ```
 
-To avoid it, approve the run before merging anything that touches `.github/workflows/`. v0.16.0
-was released this way.
+To avoid it, merge nothing that touches `.github/workflows/` until the tag step has passed:
+after approval the job still waits for CI. v0.16.0 was released this way.
 
 ## Why it's built this way
 
