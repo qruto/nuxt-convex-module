@@ -27,7 +27,7 @@ export const upstreamBaselines = {
   // same baseline with their own `entry`.
   'convex': {
     package: 'convex',
-    version: '1.51.0',
+    version: '1.51.1',
     entries: 'convex/react + convex/nextjs',
   },
   'better-auth': {
