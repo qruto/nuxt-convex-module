@@ -150,15 +150,8 @@ export const APP_IMPORTS: Record<Integration, Registration[]> = {
     { name: 'usePreloadedAuthQuery', from: 'runtime/better-auth/vue/hydration' },
     { name: 'resolveAuthRedirect', from: 'runtime/better-auth/vue/redirect' },
   ],
-  // The `provideConvexAuthFrom*` names are deprecated, kept for one minor release.
-  clerk: [
-    { name: 'provideConvexWithClerk', from: 'runtime/clerk/vue/index' },
-    { name: 'provideConvexAuthFromClerk', from: 'runtime/clerk/vue/index' },
-  ],
-  auth0: [
-    { name: 'provideConvexWithAuth0', from: 'runtime/auth0/vue/index' },
-    { name: 'provideConvexAuthFromAuth0', from: 'runtime/auth0/vue/index' },
-  ],
+  clerk: [{ name: 'provideConvexWithClerk', from: 'runtime/clerk/vue/index' }],
+  auth0: [{ name: 'provideConvexWithAuth0', from: 'runtime/auth0/vue/index' }],
   polar: [],
   rateLimiter: [
     { name: 'useRateLimit', from: 'runtime/rate-limiter/vue/index' },
@@ -204,10 +197,8 @@ export const APP_COMPONENTS: Record<Integration, Registration[]> = {
 export const SERVER_IMPORTS: Record<Integration, Registration[]> = {
   core: ['fetchQuery', 'fetchMutation', 'fetchAction', 'preloadQuery', 'preloadedQueryResult']
     .map(name => ({ name, from: 'runtime/nuxt/index' })),
-  // `convexAuth` is the deprecated name, kept for one minor release.
   convexAuth: [{ name: 'setupConvexAuthNuxt', from: 'runtime/convex-auth/nuxt/server' }],
-  betterAuth: ['convexBetterAuthNuxt', 'convexAuth']
-    .map(name => ({ name, from: 'runtime/better-auth/nuxt/server' })),
+  betterAuth: [{ name: 'convexBetterAuthNuxt', from: 'runtime/better-auth/nuxt/server' }],
   clerk: [],
   auth0: [],
   polar: [],

@@ -63,8 +63,9 @@ describe('the nuxt-convex-module skill', () => {
 
   // Names shaped like this module's API. The plain Convex and Nuxt names an
   // agent also writes (`query`, `ctx.db`, `useState`) don't match; the
-  // React-flavoured guesses (`useConvexClient`, `<ConvexProvider>`) do.
-  const API_NAME = /\b(?:(?:use|provide)Convex\w*|use(?:Query|Queries|Mutation|Action|Upload|UploadQueue|StorageUrl|PreloadedQuery|PreloadedAuthQuery|PaginatedQuery|AsyncQuery|AsyncPaginatedQuery|BetterAuth)(?:_experimental)?|fetch(?:Query|Mutation|Action)|preload(?:Query|edQueryResult)|convex(?:Auth|BetterAuth)\w*|uploadFile|resolveAuthRedirect)\b/g
+  // React-flavoured guesses (`useConvexClient`, `<ConvexProvider>`) do. A name
+  // after a dot is an option path (`convex.convexAuth.loginPath`), not an import.
+  const API_NAME = /(?<!\.)\b(?:(?:use|provide)Convex\w*|use(?:Query|Queries|Mutation|Action|Upload|UploadQueue|StorageUrl|PreloadedQuery|PreloadedAuthQuery|PaginatedQuery|AsyncQuery|AsyncPaginatedQuery|BetterAuth)(?:_experimental)?|fetch(?:Query|Mutation|Action)|preload(?:Query|edQueryResult)|convex(?:Auth|BetterAuth)\w*|uploadFile|resolveAuthRedirect)\b/g
   const API_TAG = /<((?:Convex|Auth)[A-Z]\w*|(?:Un)?[Aa]uthenticated|CheckoutLink|CustomerPortalLink)\b/g
   const registered = new Set([APP_IMPORTS, APP_COMPONENTS, SERVER_IMPORTS].flatMap(r => Object.values(r).flat().map(e => e.name)))
   const exported = new Set(walk('src/runtime', ['.ts']).flatMap(f => [

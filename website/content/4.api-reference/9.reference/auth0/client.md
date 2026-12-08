@@ -31,50 +31,6 @@ Options for [provideConvexWithAuth0](#provideconvexwithauth0) / `<ConvexProvider
 
 ## Variables
 
-### ~~provideConvexAuthFromAuth0~~
-
-```ts
-const provideConvexAuthFromAuth0: (options) => ConvexAuthState = provideConvexWithAuth0;
-```
-
-Defined in: [src/runtime/auth0/vue/index.ts:61](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/auth0/vue/index.ts#L61)
-
-The old name of [provideConvexWithAuth0](#provideconvexwithauth0).
-
-The composable form of [ConvexProviderWithAuth0](#convexproviderwithauth0) — provides a
-[ConvexVueClient](/api-reference/reference/client#convexvueclient) authenticated with Auth0.
-
-It must be called in an app wrapped by a configured Auth0 plugin from
-`@auth0/auth0-vue`.
-
-See [Convex Auth0](https://docs.convex.dev/auth/auth0) on how to set up
-Convex with Auth0.
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `options?` | [`ConvexProviderWithAuth0Options`](#convexproviderwithauth0options) |
-
-#### Returns
-
-[`ConvexAuthState`](/api-reference/reference/client#convexauthstate)
-
-#### Example
-
-```vue
-<script setup lang="ts">
-import { provideConvexWithAuth0 } from 'nuxt-convex-module/auth0/client'
-provideConvexWithAuth0()
-</script>
-```
-
-#### Deprecated
-
-Use `provideConvexWithAuth0`. Removed in the next minor release.
-
-***
-
 ### ConvexProviderWithAuth0
 
 ```ts
@@ -106,7 +62,7 @@ const ConvexProviderWithAuth0: DefineComponent<ExtractPropTypes<{
 }, any>;
 ```
 
-Defined in: [src/runtime/auth0/vue/index.ts:76](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/auth0/vue/index.ts#L76)
+Defined in: [src/runtime/auth0/vue/index.ts:68](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/auth0/vue/index.ts#L68)
 
 A wrapper Vue component which provides a [ConvexVueClient](/api-reference/reference/client#convexvueclient)
 authenticated with Auth0 — the component form of

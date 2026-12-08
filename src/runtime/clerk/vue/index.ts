@@ -84,14 +84,6 @@ export function provideConvexWithClerk(
 }
 
 /**
- * The old name of {@link provideConvexWithClerk}.
- *
- * @deprecated Use `provideConvexWithClerk`. Removed in the next minor release.
- * @public
- */
-export const provideConvexAuthFromClerk = provideConvexWithClerk
-
-/**
  * A wrapper Vue component which provides a {@link client!ConvexVueClient | ConvexVueClient}
  * authenticated with Clerk — the component form of
  * {@link provideConvexWithClerk}, kept as a drop-in parity port of

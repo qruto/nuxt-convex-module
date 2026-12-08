@@ -53,14 +53,6 @@ export function provideConvexWithAuth0(
 }
 
 /**
- * The old name of {@link provideConvexWithAuth0}.
- *
- * @deprecated Use `provideConvexWithAuth0`. Removed in the next minor release.
- * @public
- */
-export const provideConvexAuthFromAuth0 = provideConvexWithAuth0
-
-/**
  * A wrapper Vue component which provides a {@link client!ConvexVueClient | ConvexVueClient}
  * authenticated with Auth0 — the component form of
  * {@link provideConvexWithAuth0}. Renders its default slot once Convex

@@ -398,20 +398,3 @@ export function convexBetterAuthNuxt(event: ConvexBetterAuthEvent, opts?: Convex
     },
   }
 }
-
-/**
- * The old name of {@link convexBetterAuthNuxt}.
- *
- * @deprecated Use `convexBetterAuthNuxt`. Names with `ConvexAuth` and no
- * `Better` now belong to Convex Auth (`@convex-dev/auth`). Removed in the
- * next minor release.
- * @public
- */
-export const convexAuth = convexBetterAuthNuxt
-
-/** @deprecated Use {@link ConvexBetterAuthEvent}. Removed in the next minor release. */
-export type ConvexAuthEvent = ConvexBetterAuthEvent
-/** @deprecated Use {@link ConvexBetterAuthOptions}. Removed in the next minor release. */
-export type ConvexAuthOptions = ConvexBetterAuthOptions
-/** @deprecated Use {@link ConvexBetterAuthService}. Removed in the next minor release. */
-export type ConvexAuthService = ConvexBetterAuthService
