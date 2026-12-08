@@ -172,16 +172,18 @@ workflow … without `workflows` permission".** A file under `.github/workflows/
 after the release commit, usually an actions bump merged while the run waited for approval. The
 run's token may not change workflow files, and GitHub reads a tag on an older commit as such a
 change, so it refuses. Nothing was written. Tag the commit the failed run checked out, which
-already passed the version check, then run **Release** with `re-stage: vX.Y.Z`:
+already passed the version check, with the version its `package.json` names:
 
 ```sh
 git fetch origin main
 sha=$(gh run view <run-id> --json headSha --jq .headSha)
-git tag -f vX.Y.Z "$sha" && git push origin refs/tags/vX.Y.Z
+tag=v$(git show "$sha:package.json" | jq -r .version)
+git tag -f "$tag" "$sha" && git push origin "refs/tags/$tag"
 ```
 
-`-f` moves only your local tag to `$sha`, so if the push fails, run the same command again. Push
-over SSH, as v0.16.0 was, or with a token that has the `workflow` scope.
+`-f` moves only your local tag to `$sha`, so if the push fails, run the same commands again. Push
+over SSH or with a token that has the `workflow` scope. Then run **Release** with `re-stage` set
+to that tag.
 
 To avoid it, merge nothing that touches `.github/workflows/` until the tag step has passed:
 after approval the job still waits for CI. v0.16.0 was released this way.
