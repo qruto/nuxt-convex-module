@@ -46,13 +46,119 @@ id = "GHSA-37g9-w4hg-h9qr"
 effectiveUntil = 2027-01-31T00:00:00Z
 reason = "ws, fixed in 8.23.0. convex pins ws 8.21.0 exactly and loads it only in its CLI (`convex run --watch`, the network test), as a client of our own Convex deployment. socket.io-client (via @nuxt/content) allows ~8.21.0, but it runs only in @nuxt/content's preview mode in the browser, where the native WebSocket is used and ws is never loaded."
 
-# Every node-tar advisory below 8.0.0 except GHSA-ph3c-p786-j4rp, which the
-# `@mapbox/node-pre-gyp>tar` override in pnpm-workspace.yaml fixes. Pinned to the
-# version, so a newer tar is scanned again.
-[[PackageOverrides]]
-name = "tar"
-version = "7.5.24"
-ecosystem = "npm"
+# node-tar: every advisory below is fixed only in tar 8, a major that
+# @mapbox/node-pre-gyp's ^7.4.0 doesn't allow. tar arrives through @vercel/nft,
+# Nitro's build-time file tracer, which loads node-pre-gyp only to evaluate
+# `find()` calls. Only node-pre-gyp's install and package commands load tar, and
+# nothing here runs them, so no archive is ever extracted. Listed by ID, so a new
+# tar advisory still fails the job. GHSA-ph3c-p786-j4rp is fixed by the
+# `@mapbox/node-pre-gyp>tar` override in pnpm-workspace.yaml.
+[[IgnoredVulns]]
+id = "GHSA-25mm-r35j-6hgm"
 effectiveUntil = 2027-01-31T00:00:00Z
-vulnerability.ignore = true
-reason = "Fixed only in tar 8, a major @mapbox/node-pre-gyp's ^7.4.0 doesn't allow. It arrives through @vercel/nft, Nitro's build-time file tracer, which loads node-pre-gyp only to evaluate `find()` calls. Only node-pre-gyp's install and package commands load tar, and nothing here runs them, so no archive is ever extracted."
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-343g-5v7x-x325"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-3wwj-8j6r-q339"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-4pf9-5fpx-xmr6"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-5qxq-cgm8-6j7r"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-6wwr-g865-f46r"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-72fp-85cc-g945"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-7c32-79xj-j3jp"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-9239-v992-p74f"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-98v3-7xjr-fg83"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-9hmx-4f52-v64x"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-ffhw-4r4q-5cwv"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-gvrf-jx37-rjv5"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-hqgx-p3r3-2cfg"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-jmj2-9c5q-vw73"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-mhqm-9wj8-w7r4"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-mpg7-vg3p-wc3m"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-p96f-8xj2-g85p"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-qv2w-fc3h-pm27"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-rgjp-p5j7-w36x"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-wpwg-r92p-fjjh"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-xm6h-2993-3ch9"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
