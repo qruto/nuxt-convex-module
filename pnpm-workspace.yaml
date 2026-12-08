@@ -131,7 +131,8 @@ overrides:
   '@tiptap/core': ^3.30.4
   # listhen@1.10.1 (Nitro's dev server) asks for node-forge ^1.4.0, which pnpm
   # keeps at 1.4.3 even under a targeted update. 1.4.4 reads multi-prime RSA
-  # keys correctly. Remove when listhen's floor resolves 1.4.4 on its own.
+  # keys correctly. A patch release inside the existing range. Remove when
+  # listhen's floor resolves 1.4.4 on its own.
   'listhen>node-forge': ^1.4.4
   # @tiptap/pm@3.29.2 (same docus editor) asks for prosemirror-view ^1.41.9,
   # which pnpm keeps at 1.42.2 — in range for the paste-handling XSS fixed in

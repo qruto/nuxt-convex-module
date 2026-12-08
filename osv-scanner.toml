@@ -4,12 +4,12 @@
 [[IgnoredVulns]]
 id = "GHSA-c859-jr93-m5j4"
 effectiveUntil = 2027-01-31T00:00:00Z
-reason = "minimatch 10.2.6: `escape()` fixed only in minimatch 11. Same dependents and the same reason as GHSA-g3hv-75wg-m249 below."
+reason = "minimatch 10.2.6: `escape()` fixed only in minimatch 11, a major the dependents' ranges don't allow. Of the dependents only editorconfig calls `escape()`, and only js-beautify's CLI loads editorconfig. @vue/test-utils bundles js-beautify's formatter and loads neither."
 
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
 effectiveUntil = 2027-01-31T00:00:00Z
-reason = "minimatch 10.2.6: fixed only in minimatch 11, a major the dependents' ranges don't allow. Build and dev tooling (eslint, typedoc, installed-check, glob and archiver under nitropack) and @nuxt/content, which matches paths against the collection patterns of the website's own config: the patterns never come from request input."
+reason = "minimatch 10.2.6: fixed only in minimatch 11, a major the dependents' ranges don't allow. The amplification needs `optimizationLevel` 2 or higher. The default is 1, and none of the dependents sets it: typescript-eslint, eslint-plugin-import-x, typedoc, editorconfig (js-beautify's CLI) and readdir-glob (archiver, under nitropack). All are lint, docs, test and build tooling, and none matches patterns from request input."
 
 [[IgnoredVulns]]
 id = "GHSA-mrhx-c7xc-m3w5"
@@ -44,7 +44,7 @@ reason = "Fixed in vue-i18n 11.4.14; the lockfile resolves 11.4.25. osv.dev's co
 [[IgnoredVulns]]
 id = "GHSA-37g9-w4hg-h9qr"
 effectiveUntil = 2027-01-31T00:00:00Z
-reason = "ws, fixed in 8.23.0. convex pins ws 8.21.0 exactly and loads it only in its CLI (`convex run --watch`, the network test), as a client of our own Convex deployment. socket.io-client (via @nuxt/content) allows ~8.21.0, but it runs only in @nuxt/content's preview mode in the browser, where the native WebSocket is used and ws is never loaded."
+reason = "ws, fixed in 8.23.0. convex pins ws 8.21.0 exactly and loads it only in its CLI (`convex run --watch`, the network test), as a client of our own Convex deployment. engine.io-client (under socket.io-client, via @nuxt/content) allows ~8.21.0, but it runs only in @nuxt/content's preview mode in the browser, where its `browser` map swaps in the native WebSocket and ws is never loaded."
 
 # node-tar: every advisory below except GHSA-ph3c-p786-j4rp is fixed only in
 # tar 8, a major that @mapbox/node-pre-gyp's ^7.4.0 doesn't allow. tar arrives
