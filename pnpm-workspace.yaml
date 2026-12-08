@@ -129,12 +129,6 @@ overrides:
   # worth closing. Its sibling packages accept `^3`, so core can move on its own.
   # Remove when @nuxt/ui's floor passes 3.30.4.
   '@tiptap/core': ^3.30.4
-  # @mapbox/node-pre-gyp@2.0.3 (via @vercel/nft, Nitro's build-time file tracer)
-  # asks for tar ^7.4.0, which pnpm keeps at 7.5.22 even under a targeted update.
-  # 7.5.24 fixes the non-finite PAX size bypass. The other node-tar advisories are
-  # fixed only in tar 8 (see osv-scanner.toml). Remove when node-pre-gyp's floor
-  # resolves 7.5.24 on its own.
-  '@mapbox/node-pre-gyp>tar': ^7.5.24
   # listhen@1.10.1 (Nitro's dev server) asks for node-forge ^1.4.0, which pnpm
   # keeps at 1.4.3 even under a targeted update. 1.4.4 reads multi-prime RSA
   # keys correctly. Remove when listhen's floor resolves 1.4.4 on its own.

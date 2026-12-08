@@ -46,13 +46,14 @@ id = "GHSA-37g9-w4hg-h9qr"
 effectiveUntil = 2027-01-31T00:00:00Z
 reason = "ws, fixed in 8.23.0. convex pins ws 8.21.0 exactly and loads it only in its CLI (`convex run --watch`, the network test), as a client of our own Convex deployment. socket.io-client (via @nuxt/content) allows ~8.21.0, but it runs only in @nuxt/content's preview mode in the browser, where the native WebSocket is used and ws is never loaded."
 
-# node-tar: every advisory below is fixed only in tar 8, a major that
-# @mapbox/node-pre-gyp's ^7.4.0 doesn't allow. tar arrives through @vercel/nft,
-# Nitro's build-time file tracer, which loads node-pre-gyp only to evaluate
-# `find()` calls. Only node-pre-gyp's install and package commands load tar, and
-# nothing here runs them, so no archive is ever extracted. Listed by ID, so a new
-# tar advisory still fails the job. GHSA-ph3c-p786-j4rp is fixed by the
-# `@mapbox/node-pre-gyp>tar` override in pnpm-workspace.yaml.
+# node-tar: every advisory below except GHSA-ph3c-p786-j4rp is fixed only in
+# tar 8, a major that @mapbox/node-pre-gyp's ^7.4.0 doesn't allow. tar arrives
+# through @vercel/nft, Nitro's build-time file tracer, which loads node-pre-gyp
+# only to evaluate `find()` calls. Only node-pre-gyp's install and package
+# commands load tar, and nothing here runs them, so no archive is ever extracted.
+# tar 7.5.24 fixes GHSA-ph3c-p786-j4rp but keeps the rest, so moving to it would
+# fail dependency review without making anything safer. Listed by ID, so a new
+# tar advisory still fails the job.
 [[IgnoredVulns]]
 id = "GHSA-25mm-r35j-6hgm"
 effectiveUntil = 2027-01-31T00:00:00Z
@@ -142,6 +143,11 @@ reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
 id = "GHSA-p96f-8xj2-g85p"
 effectiveUntil = 2027-01-31T00:00:00Z
 reason = "node-tar, fixed only in tar 8. See the comment above the tar entries."
+
+[[IgnoredVulns]]
+id = "GHSA-ph3c-p786-j4rp"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "node-tar, fixed in 7.5.24, which keeps the other tar advisories. See the comment above the tar entries."
 
 [[IgnoredVulns]]
 id = "GHSA-qv2w-fc3h-pm27"
