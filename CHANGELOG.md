@@ -1,5 +1,41 @@
 # Changelog
 
+## v0.16.1
+
+[compare changes](https://github.com/qruto/nuxt-convex-module/compare/v0.16.0...v0.16.1)
+
+### 📖 Documentation
+
+#### Release
+
+- Recover a tag push refused for workflow changes ([#219](https://github.com/qruto/nuxt-convex-module/pull/219))
+
+### 🏡 Chore
+
+#### Dependencies
+
+- Update glob, minimatch, cross-spawn and terser past open advisories ([#218](https://github.com/qruto/nuxt-convex-module/pull/218))
+- Update node-forge, record the OSV findings that wait on upstream ([#221](https://github.com/qruto/nuxt-convex-module/pull/221))
+
+#### Dev dependencies
+
+- Bump the all-non-major group across 1 directory with 11 updates ([#215](https://github.com/qruto/nuxt-convex-module/pull/215))
+- Bump vue-tsc ([#220](https://github.com/qruto/nuxt-convex-module/pull/220))
+
+#### Parity
+
+- Track convex 1.51.1 ([#217](https://github.com/qruto/nuxt-convex-module/pull/217))
+
+### 🤖 CI
+
+#### Dependencies
+
+- Bump the actions group across 1 directory with 3 updates ([#213](https://github.com/qruto/nuxt-convex-module/pull/213))
+
+### ❤️ Contributors
+
+- Slava Razum ([@slavarazum](https://github.com/slavarazum))
+
 ## v0.16.0
 
 [compare changes](https://github.com/qruto/nuxt-convex-module/compare/v0.15.2...v0.16.0)
