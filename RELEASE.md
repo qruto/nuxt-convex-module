@@ -180,7 +180,8 @@ sha=$(gh run view <run-id> --json headSha --jq .headSha)
 git tag -f vX.Y.Z "$sha" && git push origin refs/tags/vX.Y.Z
 ```
 
-`-f` moves only your local tag to `$sha`, so if the push fails, run the same command again.
+`-f` moves only your local tag to `$sha`, so if the push fails, run the same command again. Push
+over SSH, as v0.16.0 was, or with a token that has the `workflow` scope.
 
 To avoid it, merge nothing that touches `.github/workflows/` until the tag step has passed:
 after approval the job still waits for CI. v0.16.0 was released this way.
