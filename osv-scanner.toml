@@ -2,36 +2,57 @@
 # passes the finding fails the job again, so it is looked at again.
 
 [[IgnoredVulns]]
-id = "GHSA-3g3m-2fjr-6pw4"
-ignoreUntil = 2027-01-31T00:00:00Z
-reason = "glob 13.0.6: fixed only in glob 14, a major the dependents' ranges don't allow. Build and dev tooling only: @vercel/nft (via nitropack) and installed-check; neither passes an AbortSignal, which is what the advisory is about."
+id = "GHSA-c859-jr93-m5j4"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "minimatch 10.2.6: `escape()` fixed only in minimatch 11. Same dependents and the same reason as GHSA-g3hv-75wg-m249 below."
 
 [[IgnoredVulns]]
 id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2027-01-31T00:00:00Z
+effectiveUntil = 2027-01-31T00:00:00Z
 reason = "minimatch 10.2.6: fixed only in minimatch 11, a major the dependents' ranges don't allow. Build and dev tooling (eslint, typedoc, installed-check, glob and archiver under nitropack) and @nuxt/content, which matches paths against the collection patterns of the website's own config: the patterns never come from request input."
 
 [[IgnoredVulns]]
 id = "GHSA-mrhx-c7xc-m3w5"
-ignoreUntil = 2027-01-31T00:00:00Z
+effectiveUntil = 2027-01-31T00:00:00Z
 reason = "zod 3.25.76 has no patched 3.x release (the fix is 4.6.6). Website build only: @nuxt/content uses it in its build-time module to validate this repository's own markdown, never request input. Every zod 4 copy is on 4.6.7."
 
 [[IgnoredVulns]]
 id = "GHSA-vjh5-4x84-xrqp"
-ignoreUntil = 2026-12-31T00:00:00Z
+effectiveUntil = 2027-01-31T00:00:00Z
 reason = "Fixed in nuxt and @nuxt/nitro-server 4.6.2, which the lockfile resolves. osv.dev's copy of the advisory lost the `< 4.0.0` bound of the unfixed Nuxt 3 range, so it reads as every version from 3.0.0 on; GitHub's own record (and Dependabot) have the range right. Expires soon so it is looked at again once the record is corrected."
 
 [[IgnoredVulns]]
 id = "GHSA-96x6-fvhx-49hg"
-ignoreUntil = 2026-12-31T00:00:00Z
+effectiveUntil = 2027-01-31T00:00:00Z
 reason = "Fixed in nuxt 4.6.4, which the lockfile resolves. osv.dev's copy has the same fault as GHSA-vjh5-4x84-xrqp above: the unfixed Nuxt 3 range has no upper bound."
 
 [[IgnoredVulns]]
 id = "GHSA-f3x9-2chm-73c8"
-ignoreUntil = 2026-12-31T00:00:00Z
+effectiveUntil = 2027-01-31T00:00:00Z
 reason = "Fixed in nuxt, @nuxt/nitro-server and @nuxt/vite-server 4.6.4, which the lockfile resolves. Same osv.dev fault as GHSA-vjh5-4x84-xrqp above."
 
 [[IgnoredVulns]]
 id = "GHSA-hf59-9xwc-2g4p"
-ignoreUntil = 2026-12-31T00:00:00Z
+effectiveUntil = 2027-01-31T00:00:00Z
 reason = "Fixed in nuxt and @nuxt/nitro-server 4.6.4, which the lockfile resolves. Same osv.dev fault as GHSA-vjh5-4x84-xrqp above."
+
+[[IgnoredVulns]]
+id = "GHSA-mp7h-j8pr-w35w"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "Fixed in vue-i18n 11.4.14; the lockfile resolves 11.4.25. osv.dev's copy has the same fault as GHSA-vjh5-4x84-xrqp above: the unfixed 7.x-8.x range has no upper bound."
+
+[[IgnoredVulns]]
+id = "GHSA-37g9-w4hg-h9qr"
+effectiveUntil = 2027-01-31T00:00:00Z
+reason = "ws, fixed in 8.23.0. convex pins ws 8.21.0 exactly and loads it only in its CLI (`convex run --watch`, the network test), as a client of our own Convex deployment. socket.io-client (via @nuxt/content) allows ~8.21.0, but it runs only in @nuxt/content's preview mode in the browser, where the native WebSocket is used and ws is never loaded."
+
+# Every node-tar advisory below 8.0.0 except GHSA-ph3c-p786-j4rp, which the
+# `@mapbox/node-pre-gyp>tar` override in pnpm-workspace.yaml fixes. Pinned to the
+# version, so a newer tar is scanned again.
+[[PackageOverrides]]
+name = "tar"
+version = "7.5.24"
+ecosystem = "npm"
+effectiveUntil = 2027-01-31T00:00:00Z
+vulnerability.ignore = true
+reason = "Fixed only in tar 8, a major @mapbox/node-pre-gyp's ^7.4.0 doesn't allow. It arrives through @vercel/nft, Nitro's build-time file tracer, which loads node-pre-gyp only to evaluate `find()` calls. Only node-pre-gyp's install and package commands load tar, and nothing here runs them, so no archive is ever extracted."
