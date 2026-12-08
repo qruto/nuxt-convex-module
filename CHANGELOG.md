@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.17.0
+
+[compare changes](https://github.com/qruto/nuxt-convex-module/compare/v0.16.1...v0.17.0)
+
+### 💅 Refactors
+
+- ⚠️  Remove the auth names deprecated in 0.15 ([#223](https://github.com/qruto/nuxt-convex-module/pull/223))
+
+#### ⚠️ Breaking Changes
+
+- ⚠️  Remove the auth names deprecated in 0.15 ([#223](https://github.com/qruto/nuxt-convex-module/pull/223))
+
+### ❤️ Contributors
+
+- Slava Razum ([@slavarazum](https://github.com/slavarazum))
+
 ## v0.16.1
 
 [compare changes](https://github.com/qruto/nuxt-convex-module/compare/v0.16.0...v0.16.1)
