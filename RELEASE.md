@@ -176,8 +176,10 @@ already passed the version check, then run **Release** with `re-stage: vX.Y.Z`:
 
 ```sh
 sha=$(gh run view <run-id> --json headSha --jq .headSha)
-git tag vX.Y.Z "$sha" && git push origin refs/tags/vX.Y.Z
+git tag -f vX.Y.Z "$sha" && git push origin refs/tags/vX.Y.Z
 ```
+
+`-f` moves only your local tag to `$sha`, so if the push fails, run the same command again.
 
 To avoid it, merge nothing that touches `.github/workflows/` until the tag step has passed:
 after approval the job still waits for CI. v0.16.0 was released this way.
