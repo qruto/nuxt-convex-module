@@ -175,6 +175,7 @@ change, so it refuses. Nothing was written. Tag the commit the failed run checke
 already passed the version check, then run **Release** with `re-stage: vX.Y.Z`:
 
 ```sh
+git fetch origin main
 sha=$(gh run view <run-id> --json headSha --jq .headSha)
 git tag -f vX.Y.Z "$sha" && git push origin refs/tags/vX.Y.Z
 ```
