@@ -74,54 +74,6 @@ Defined in: [src/runtime/clerk/vue/index.ts:25](https://github.com/qruto/nuxt-co
 
 ## Variables
 
-### ~~provideConvexAuthFromClerk~~
-
-```ts
-const provideConvexAuthFromClerk: (options) => ConvexAuthState = provideConvexWithClerk;
-```
-
-Defined in: [src/runtime/clerk/vue/index.ts:92](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/clerk/vue/index.ts#L92)
-
-The old name of [provideConvexWithClerk](#provideconvexwithclerk).
-
-A composable which provides a [ConvexVueClient](/api-reference/reference/client#convexvueclient)
-authenticated with Clerk, exposing the reactive auth state to descendants
-via [useConvexAuth](/api-reference/reference/client#useconvexauth) — the Vue translation of wrapping the app in
-`convex/react-clerk`'s `<ConvexProviderWithClerk>`.
-
-Call it in a top-level component's `setup`. The app must be wrapped by a
-configured `clerkPlugin`, from `@clerk/vue`, `@clerk/nuxt` or
-another Vue-based Clerk client library and have the corresponding
-`useAuth` composable passed in (it defaults to `useAuth` from `@clerk/vue`).
-
-See [Convex Clerk](https://docs.convex.dev/auth/clerk) on how to set up
-Convex with Clerk.
-
-#### Parameters
-
-| Parameter | Type |
-| ------ | ------ |
-| `options?` | [`ConvexProviderWithClerkOptions`](#convexproviderwithclerkoptions) |
-
-#### Returns
-
-[`ConvexAuthState`](/api-reference/reference/client#convexauthstate)
-
-#### Example
-
-```vue
-<script setup lang="ts">
-import { provideConvexWithClerk } from 'nuxt-convex-module/clerk/client'
-provideConvexWithClerk()
-</script>
-```
-
-#### Deprecated
-
-Use `provideConvexWithClerk`. Removed in the next minor release.
-
-***
-
 ### ConvexProviderWithClerk
 
 ```ts
@@ -162,7 +114,7 @@ const ConvexProviderWithClerk: DefineComponent<ExtractPropTypes<{
 }, any>;
 ```
 
-Defined in: [src/runtime/clerk/vue/index.ts:103](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/clerk/vue/index.ts#L103)
+Defined in: [src/runtime/clerk/vue/index.ts:95](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/clerk/vue/index.ts#L95)
 
 A wrapper Vue component which provides a [ConvexVueClient](/api-reference/reference/client#convexvueclient)
 authenticated with Clerk — the component form of

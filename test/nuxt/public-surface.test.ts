@@ -116,11 +116,8 @@ const ENTRY: Record<string, Entry> = {
   './better-auth/vue': { source: 'src/runtime/better-auth/vue/index.ts', aliasOf: './better-auth/client', values: [], types: [] },
   './better-auth/server': {
     source: 'src/runtime/better-auth/nuxt/server.ts',
-    values: ['convexAuth', 'convexBetterAuthNuxt'],
-    types: [
-      'ConvexAuthEvent', 'ConvexAuthOptions', 'ConvexAuthService',
-      'ConvexBetterAuthEvent', 'ConvexBetterAuthOptions', 'ConvexBetterAuthService',
-    ],
+    values: ['convexBetterAuthNuxt'],
+    types: ['ConvexBetterAuthEvent', 'ConvexBetterAuthOptions', 'ConvexBetterAuthService'],
   },
   './polar/client': {
     source: 'src/runtime/polar/vue/components.ts',
@@ -250,13 +247,13 @@ const ENTRY: Record<string, Entry> = {
   },
   './clerk/client': {
     source: 'src/runtime/clerk/vue/index.ts',
-    values: ['ConvexProviderWithClerk', 'provideConvexAuthFromClerk', 'provideConvexWithClerk'],
+    values: ['ConvexProviderWithClerk', 'provideConvexWithClerk'],
     types: ['ConvexProviderWithClerkOptions', 'UseAuth'],
   },
   './clerk/vue': { source: 'src/runtime/clerk/vue/index.ts', aliasOf: './clerk/client', values: [], types: [] },
   './auth0/client': {
     source: 'src/runtime/auth0/vue/index.ts',
-    values: ['ConvexProviderWithAuth0', 'provideConvexAuthFromAuth0', 'provideConvexWithAuth0'],
+    values: ['ConvexProviderWithAuth0', 'provideConvexWithAuth0'],
     types: ['ConvexProviderWithAuth0Options'],
   },
   './auth0/vue': { source: 'src/runtime/auth0/vue/index.ts', aliasOf: './auth0/client', values: [], types: [] },
@@ -307,17 +304,6 @@ describe('runtime surface', () => {
     const [, entry] = canonical(subpath)
     const mod = await import(/* @vite-ignore */ at(entry.source)) as Record<string, unknown>
     expect(sorted(Object.keys(mod))).toEqual(sorted(entry.values))
-  })
-
-  // A deprecated name is the new one under its old name, so code on it keeps
-  // working unchanged until the minor release that removes it.
-  it.each([
-    ['./clerk/client', 'provideConvexAuthFromClerk', 'provideConvexWithClerk'],
-    ['./auth0/client', 'provideConvexAuthFromAuth0', 'provideConvexWithAuth0'],
-    ['./better-auth/server', 'convexAuth', 'convexBetterAuthNuxt'],
-  ])('%s keeps %s as %s', async (subpath, old, current) => {
-    const mod = await import(/* @vite-ignore */ at(ENTRY[subpath]!.source)) as Record<string, unknown>
-    expect(mod[old]).toBe(mod[current])
   })
 })
 
