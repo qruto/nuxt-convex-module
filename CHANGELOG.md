@@ -1,5 +1,39 @@
 # Changelog
 
+## v0.17.0
+
+[compare changes](https://github.com/qruto/nuxt-convex-module/compare/v0.16.1...v0.17.0)
+
+### 🚀 Enhancements
+
+#### Parity
+
+- ⚠️  Track convex 1.52, polar 0.10 and rate-limiter 0.5 ([#225](https://github.com/qruto/nuxt-convex-module/pull/225))
+
+### 💅 Refactors
+
+- ⚠️  Remove the auth names deprecated in 0.15 ([#223](https://github.com/qruto/nuxt-convex-module/pull/223))
+
+### 🏡 Chore
+
+#### Dependencies
+
+- ⚠️  Update dependencies and fix open advisories ([#230](https://github.com/qruto/nuxt-convex-module/pull/230))
+
+#### Release
+
+- V0.17.0 ([#224](https://github.com/qruto/nuxt-convex-module/pull/224))
+
+#### ⚠️ Breaking Changes
+
+- **parity:** ⚠️  Track convex 1.52, polar 0.10 and rate-limiter 0.5 ([#225](https://github.com/qruto/nuxt-convex-module/pull/225))
+- ⚠️  Remove the auth names deprecated in 0.15 ([#223](https://github.com/qruto/nuxt-convex-module/pull/223))
+- **Dependencies:** ⚠️  Update dependencies and fix open advisories ([#230](https://github.com/qruto/nuxt-convex-module/pull/230))
+
+### ❤️ Contributors
+
+- Slava Razum ([@slavarazum](https://github.com/slavarazum))
+
 ## v0.16.1
 
 [compare changes](https://github.com/qruto/nuxt-convex-module/compare/v0.16.0...v0.16.1)
