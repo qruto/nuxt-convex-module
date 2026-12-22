@@ -12,7 +12,7 @@
   "dependencies": {
     "@convex-dev/polar": "^0.10.0",
     "@convex-dev/rate-limiter": "^0.5.0",
-    "@polar-sh/checkout": "^0.6.0",
+    "@polar-sh/checkout": "^0.6.2",
     "convex": "^1.52.0",
     "docus": "^5.15.1",
     "nuxt": "catalog:",

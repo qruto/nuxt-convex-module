@@ -165,9 +165,7 @@ jobs:
       #
       # `--no-workspaces` skips the website and DevTools apps, which are private
       # and promise nobody anything. `-d` skips devDependencies, which are ours
-      # alone. `-i @convex-dev/auth` skips that optional peer: it needs `convex`
-      # 1.48, and the check would raise the floor for every app, with or without
-      # it. An app that installs it is told by its own package manager.
+      # alone.
       - name: Manifest ranges (installed-check)
         if: ${{ !cancelled() }}
         run: pnpm run check:manifest
@@ -298,7 +296,7 @@ jobs:
       # would not stop it: the action's pre and post steps run regardless, and
       # on Windows they install and run its agent.
       - name: Harden runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 
@@ -384,7 +382,7 @@ jobs:
       contents: read
     steps:
       - name: Harden runner
-        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        uses: step-security/harden-runner@2729a7c62761011636927c1fdd6ae297c79cf96c # v2.24.1
         with:
           egress-policy: audit
 

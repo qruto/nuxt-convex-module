@@ -36,16 +36,6 @@ id = "GHSA-hf59-9xwc-2g4p"
 effectiveUntil = 2027-01-31T00:00:00Z
 reason = "Fixed in nuxt and @nuxt/nitro-server 4.6.4, which the lockfile resolves. Same osv.dev fault as GHSA-vjh5-4x84-xrqp above."
 
-[[IgnoredVulns]]
-id = "GHSA-mp7h-j8pr-w35w"
-effectiveUntil = 2027-01-31T00:00:00Z
-reason = "Fixed in vue-i18n 11.4.14; the lockfile resolves 11.4.25. osv.dev's copy has the same fault as GHSA-vjh5-4x84-xrqp above: the unfixed 7.x-8.x range has no upper bound."
-
-[[IgnoredVulns]]
-id = "GHSA-37g9-w4hg-h9qr"
-effectiveUntil = 2027-01-31T00:00:00Z
-reason = "ws, fixed in 8.23.0. engine.io-client (under socket.io-client, via @nuxt/content) allows ~8.21.0, but it runs only in @nuxt/content's preview mode in the browser, where its `browser` map swaps in the native WebSocket and ws is never loaded."
-
 # node-tar: every advisory below except GHSA-ph3c-p786-j4rp is fixed only in
 # tar 8, a major that @mapbox/node-pre-gyp's ^7.4.0 doesn't allow. tar arrives
 # through @vercel/nft, Nitro's build-time file tracer, which loads node-pre-gyp
