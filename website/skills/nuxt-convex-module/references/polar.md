@@ -1,23 +1,34 @@
 # Billing: Polar
 
 ```bash
-npm i @convex-dev/polar@~0.9.0 @polar-sh/checkout@~0.6.0
+npm i @convex-dev/polar@~0.10.0 @polar-sh/checkout@~0.6.0
 ```
 
 Once `@convex-dev/polar` is in `package.json`, the module registers `<CheckoutLink>` and `<CustomerPortalLink>` globally. Nothing goes in `nuxt.config.ts`.
 
 ## Convex side
 
-`@convex-dev/polar` 0.9:
+`@convex-dev/polar` 0.10, which needs `@polar-sh/sdk` 1.x:
 
 1. `convex/convex.config.ts`:
 
    ```ts
    import polar from '@convex-dev/polar/convex.config.js'
    import { defineApp } from 'convex/server'
+   import { v } from 'convex/values'
 
-   const app = defineApp()
-   app.use(polar)
+   const app = defineApp({
+     env: {
+       POLAR_ORGANIZATION_TOKEN: v.string(),
+       POLAR_SERVER: v.optional(v.union(v.literal('sandbox'), v.literal('production'))),
+     },
+   })
+   app.use(polar, {
+     env: {
+       POLAR_ORGANIZATION_TOKEN: app.env.POLAR_ORGANIZATION_TOKEN,
+       POLAR_SERVER: app.env.POLAR_SERVER,
+     },
+   })
    export default app
    ```
 
@@ -28,7 +39,7 @@ Once `@convex-dev/polar` is in `package.json`, the module registers `<CheckoutLi
    npx convex env set POLAR_WEBHOOK_SECRET <secret>
    ```
 
-   `POLAR_SERVER` is `sandbox` or `production`. The tokens come from the user's Polar dashboard; ask for them, never invent them. In Polar, the webhook endpoint is the deployment's site URL plus `/polar/events`, with the `product.created`, `product.updated`, `subscription.created` and `subscription.updated` events.
+   `POLAR_SERVER` is `sandbox` (the default) or `production`. The tokens come from the user's Polar dashboard; ask for them, never invent them. In Polar, the webhook endpoint is the deployment's site URL plus `/polar/events`, with the `product.created`, `product.updated`, `subscription.created` and `subscription.updated` events and the API version `2026-10`. Webhook payloads use snake_case fields (`event.data.customer_cancellation_reason`).
 
 3. **`convex/billing.ts`.** Export the actions from one module; the components take it through `:polar-api`.
 

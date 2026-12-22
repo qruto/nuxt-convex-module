@@ -13,15 +13,15 @@ are in [AGENTS.md](./AGENTS.md).
 
 | Upstream package | Baseline version | Diffed against |
 |---|---|---|
-| `convex` (`/react`, `/nextjs`, `/react-clerk`, `/react-auth0`) | **1.51.1** | tag `npm/1.51.1` in [convex/convex-js](https://github.com/convex/convex-js) |
-| `convex-helpers` (`/react`, `/react/cache`, `/react/sessions`) | **0.1.138** | tag `v0.1.138` in [get-convex/convex-helpers](https://github.com/get-convex/convex-helpers), under `packages/convex-helpers` |
+| `convex` (`/react`, `/nextjs`, `/react-clerk`, `/react-auth0`) | **1.52.0** | tag `npm/1.52.0` in [convex/convex-js](https://github.com/convex/convex-js) |
+| `convex-helpers` (`/react`, `/react/cache`, `/react/sessions`) | **0.1.140** | tag `v0.1.140` in [get-convex/convex-helpers](https://github.com/get-convex/convex-helpers), under `packages/convex-helpers` |
 | `@convex-dev/better-auth` | **0.13.1** | tag `v0.13.1` in [convex/better-auth](https://github.com/convex/better-auth) |
 | `@convex-dev/auth` | **2.1.0** | tag `v2.1.0` in [convex/convex-auth](https://github.com/convex/convex-auth), under `packages/core` |
 | `@convex-dev/persistent-text-streaming` | **0.3.5** | tag `v0.3.5` in [get-convex/persistent-text-streaming](https://github.com/get-convex/persistent-text-streaming) |
-| `@convex-dev/polar` | **0.9.3** | tag `v0.9.3` in [convex/polar](https://github.com/convex/polar) |
+| `@convex-dev/polar` | **0.10.0** | tag `v0.10.0` in [convex/polar](https://github.com/convex/polar) |
 | `@convex-dev/presence` | **0.4.1** | tag `v0.4.1` in [convex/presence](https://github.com/convex/presence) |
-| `@convex-dev/r2` | **0.11.0** | tag `v0.11.0` in [get-convex/r2](https://github.com/get-convex/r2) |
-| `@convex-dev/rate-limiter` | **0.4.3** | tag `v0.4.3` in [convex/rate-limiter](https://github.com/convex/rate-limiter) |
+| `@convex-dev/r2` | **0.11.1** | tag `v0.11.1` in [get-convex/r2](https://github.com/get-convex/r2) |
+| `@convex-dev/rate-limiter` | **0.5.0** | tag `v0.5.0` in [convex/rate-limiter](https://github.com/convex/rate-limiter) |
 
 A baseline is the version the ported files were diffed against — not what a consumer may
 install, which is the wider `peerDependencies` range in `package.json`.
@@ -164,7 +164,7 @@ as upstream's example does. A server route decides by `isAuthenticatedNuxt(event
 
 ### File by file
 
-Verified `@internal` claims above are against the *published* `.d.ts` of convex 1.51.1, not the
+Verified `@internal` claims above are against the *published* `.d.ts` of convex 1.52.0, not the
 source.
 
 **Convex's own client** (`convex/src/…` → `src/runtime/…`)
@@ -378,7 +378,7 @@ for free — removing one would break the behaviour, not restore it.
 ##### D-01 — subscriptions and `setAuth` are skipped during SSR
 
 - **Kind** · Vue runs `watchEffect` bodies during SSR setup; React never runs passive effects
-- **Upstream** · `convex@1.51.1` `react/use_subscription.ts`, `react/use_queries.ts`, `react/ConvexAuthState.tsx` — all subscribe inside `useEffect`
+- **Upstream** · `convex@1.52.0` `react/use_subscription.ts`, `react/use_queries.ts`, `react/ConvexAuthState.tsx` — all subscribe inside `useEffect`
 - **Port** · [`vue/composables/use-subscription.ts`](./src/runtime/vue/composables/use-subscription.ts), [`vue/composables/use-queries.ts`](./src/runtime/vue/composables/use-queries.ts), [`vue/auth/index.ts`](./src/runtime/vue/auth/index.ts); the components' effects, such as the clock sync and retry timer of [`rate-limiter/vue/index.ts`](./src/runtime/rate-limiter/vue/index.ts) and the heartbeats of [`presence/vue/index.ts`](./src/runtime/presence/vue/index.ts), the stream request of [`persistent-text-streaming/vue/index.ts`](./src/runtime/persistent-text-streaming/vue/index.ts), the cached subscriptions of [`convex-helpers/vue/cache/hooks.ts`](./src/runtime/convex-helpers/vue/cache/hooks.ts) and the session ID of [`convex-helpers/vue/sessions.ts`](./src/runtime/convex-helpers/vue/sessions.ts)
 - **Pinned by** · `test/unit-server/ssr-subscription-guard.test.ts`, `test/unit-server/ssr-auth-guard.test.ts`, `test/unit-server/rate-limiter.test.ts`, `test/unit-server/presence.test.ts`, `test/unit-server/persistent-text-streaming.test.ts`, `test/unit-server/convex-helpers.test.ts`
 - **On sync** · keep every `import.meta.server` short-circuit
@@ -389,7 +389,7 @@ for free — removing one would break the behaviour, not restore it.
 ##### D-02 — `useQuery` returns a lazy computed that throws when read
 
 - **Kind** · a composable body runs once — there is no render phase to throw in
-- **Upstream** · `convex@1.51.1` `react/client.ts` — `useQuery` throws inside the hook call
+- **Upstream** · `convex@1.52.0` `react/client.ts` — `useQuery` throws inside the hook call
 - **Port** · [`vue/composables/use-query.ts`](./src/runtime/vue/composables/use-query.ts)
 - **Pinned by** · `test/unit/use-query.test.ts`, `test/nuxt/auth/vue/auth-boundary.test.ts`
 - **On sync** · keep. Knock-on: `AuthBoundary` must read `user.value` during render, where
@@ -458,7 +458,7 @@ for free — removing one would break the behaviour, not restore it.
 ##### D-14 — a server render opens no WebSocket, and its client is closed after the request
 
 - **Kind** · a Nitro process renders every request with a client of its own; React renders one app
-- **Upstream** · `convex@1.51.1` `react/client.ts` — `connectionState()` reads `this.sync`, which
+- **Upstream** · `convex@1.52.0` `react/client.ts` — `connectionState()` reads `this.sync`, which
   creates the WebSocket client
 - **Port** · [`vue/client.ts`](./src/runtime/vue/client.ts) — `connectionState()`;
   [`nuxt/config.ts`](./src/runtime/nuxt/config.ts) — `closeAfterRender`, called by
@@ -491,7 +491,7 @@ for free — removing one would break the behaviour, not restore it.
 ##### D-15 — `clearAuth` and the next `setAuth` wait for the flush
 
 - **Kind** · a Vue watcher has no first-child and last-child effect order
-- **Upstream** · `convex@1.51.1` `react/ConvexAuthState.tsx` — `ConvexAuthStateFirstEffect`,
+- **Upstream** · `convex@1.52.0` `react/ConvexAuthState.tsx` — `ConvexAuthStateFirstEffect`,
   `ConvexAuthStateLastEffect`
 - **Port** · [`vue/auth/index.ts`](./src/runtime/vue/auth/index.ts) — `clearAuthLast`
 - **Pinned by** · `test/nuxt/vue/convex-auth-state.test.ts` — "clears auth after the queries gated on
@@ -643,7 +643,7 @@ upstream routes through that client has to land somewhere else here.
 
 ##### D-05 — `watchPaginatedQuery` throws instead of returning a watch
 
-- **Upstream** · `convex@1.51.1` `react/client.ts` — `ConvexReactClient.watchPaginatedQuery`
+- **Upstream** · `convex@1.52.0` `react/client.ts` — `ConvexReactClient.watchPaginatedQuery`
 - **Port** · [`vue/client.ts`](./src/runtime/vue/client.ts) — `ConvexVueClient.watchPaginatedQuery`
 - **Pinned by** · `test/unit/client.test.ts` — "watchPaginatedQuery"
 - **On sync** · keep the throw; port page-management changes into `use-paginated-query.ts`
@@ -653,7 +653,7 @@ upstream routes through that client has to land somewhere else here.
 
 ##### D-06 — the sync client's transition callback is wired directly
 
-- **Upstream** · `convex@1.51.1` `react/client.ts` — the `BaseConvexClient` construction in `get sync()`
+- **Upstream** · `convex@1.52.0` `react/client.ts` — the `BaseConvexClient` construction in `get sync()`
 - **Port** · [`vue/client.ts`](./src/runtime/vue/client.ts) — `cachedSync`
 - **Pinned by** · `test/unit/client.test.ts`
 - **On sync** · keep; re-check if upstream stops routing transitions through `PaginatedQueryClient`
@@ -662,7 +662,7 @@ upstream routes through that client has to land somewhere else here.
 
 ##### D-07 — split pages inherit the split page's `paginationOpts`
 
-- **Upstream** · `convex@1.51.1` `browser/sync/paginated_query_client.ts` — `splitPaginatedQueryPage` resets `numItems` to `initialNumItems`
+- **Upstream** · `convex@1.52.0` `browser/sync/paginated_query_client.ts` — `splitPaginatedQueryPage` resets `numItems` to `initialNumItems`
 - **Port** · [`vue/composables/use-paginated-query.ts`](./src/runtime/vue/composables/use-paginated-query.ts) — `splitQuery`
 - **Pinned by** · `test/nuxt/use-paginated-query.test.ts` — "page split", "splits a non-first
   page from that page's own cursor, not the start of the list"
@@ -737,7 +737,7 @@ is that the declaration now matches what actually happens.
 ##### D-10 — `TypeError` where upstream throws `Error`
 
 - **Kind** · error subclass
-- **Upstream** · `convex@1.51.1` `nextjs/index.ts` — deployment-URL validation
+- **Upstream** · `convex@1.52.0` `nextjs/index.ts` — deployment-URL validation
 - **Port** · [`nuxt/index.ts`](./src/runtime/nuxt/index.ts)
 - **Pinned by** · `test/unit/nuxt-server.test.ts` — "throws when no URL is available"
 - **On sync** · keep the subclass; the **message text is the contract** and stays verbatim
@@ -751,7 +751,7 @@ What an error says, never what it is: the class, `data` and identity stay upstre
 ##### D-17 — server fetch errors name the function they ran
 
 - **Kind** · a message prefix, in the form the browser client already writes
-- **Upstream** · `convex@1.51.1` `nextjs/index.ts` — `fetchQuery`, `fetchMutation`, `fetchAction` return
+- **Upstream** · `convex@1.52.0` `nextjs/index.ts` — `fetchQuery`, `fetchMutation`, `fetchAction` return
   `ConvexHttpClient`'s promise as it is
 - **Port** · [`nuxt/function-name.ts`](./src/runtime/nuxt/function-name.ts) — `withFunctionName`, called by the three
   helpers in [`nuxt/index.ts`](./src/runtime/nuxt/index.ts); `withoutFunctionName`, called by F-01's retry in
@@ -1162,7 +1162,7 @@ and its marker.
 #### F-02 — `window.open` gains `noopener`
 
 - **Kind** · security gap
-- **Upstream** · `@convex-dev/polar@0.9.3` `react/index.tsx` — `window.open(url, '_blank')`
+- **Upstream** · `@convex-dev/polar@0.10.0` `react/index.tsx` — `window.open(url, '_blank')`
 - **Port** · [`polar/vue/components.ts`](./src/runtime/polar/vue/components.ts) — `CheckoutLink`
 - **Pinned by** · `test/nuxt/billing-components.test.ts`
 - **Reported** · [convex/polar#93](https://github.com/convex/polar/pull/93)
@@ -1174,7 +1174,7 @@ and its marker.
 #### F-03 — `usePaginatedQuery` throws the missing-client error
 
 - **Kind** · missing guard
-- **Upstream** · `convex@1.51.1` `react/use_paginated_query.ts` — `useConvex().logger`
+- **Upstream** · `convex@1.52.0` `react/use_paginated_query.ts` — `useConvex().logger`
 - **Port** · [`vue/composables/use-paginated-query.ts`](./src/runtime/vue/composables/use-paginated-query.ts) — `useConvexOrThrow('usePaginatedQuery')`
 - **Pinned by** · `test/nuxt/composables.test.ts` — "usePaginatedQuery"
 - **Reported** · [convex/convex-js#214](https://github.com/convex/convex-js/pull/214)
@@ -1244,7 +1244,7 @@ and its marker.
 #### F-08 — the rate limit's retry timer runs again after firing early
 
 - **Kind** · a status stuck at not-ok
-- **Upstream** · `@convex-dev/rate-limiter@0.4.3` `react/index.ts` — the retry effect depends on `status.ok` and `status.retryAt` only
+- **Upstream** · `@convex-dev/rate-limiter@0.5.0` `react/index.ts` — the retry effect depends on `status.ok` and `status.retryAt` only
 - **Port** · [`rate-limiter/vue/index.ts`](./src/runtime/rate-limiter/vue/index.ts)
 - **Pinned by** · `test/plain-vue/rate-limiter.test.ts` — "keeps waiting when the retry timer fires a moment early"
 - **Reported** · not yet
@@ -1257,7 +1257,7 @@ and its marker.
 #### F-09 — a refreshed session ID reaches the session client
 
 - **Kind** · calls under a stale session
-- **Upstream** · `convex-helpers@0.1.138` `react/sessions.ts` — `refreshSessionId` sets the stored ID only
+- **Upstream** · `convex-helpers@0.1.140` `react/sessions.ts` — `refreshSessionId` sets the stored ID only
 - **Port** · [`convex-helpers/vue/sessions.ts`](./src/runtime/convex-helpers/vue/sessions.ts)
 - **Pinned by** · `test/plain-vue/convex-helpers-sessions.test.ts` — "a refresh reaches the session client too", "a store that already holds an ID passes it to the session client"
 - **Reported** · not yet
@@ -1272,7 +1272,7 @@ and its marker.
 #### F-10 — a session ID without `crypto.randomUUID`
 
 - **Kind** · a crash on an insecure origin
-- **Upstream** · `convex-helpers@0.1.138` `react/sessions.ts` — the default ID generator and `ConvexReactSessionClient` call `crypto.randomUUID`
+- **Upstream** · `convex-helpers@0.1.140` `react/sessions.ts` — the default ID generator and `ConvexReactSessionClient` call `crypto.randomUUID`
 - **Port** · `randomSessionId` in [`convex-helpers/vue/sessions.ts`](./src/runtime/convex-helpers/vue/sessions.ts)
 - **Pinned by** · `test/plain-vue/convex-helpers-sessions.test.ts` — "makes a UUID without crypto.randomUUID"
 - **Reported** · not yet
@@ -1317,7 +1317,7 @@ file's table by row prefix, so keep [§1](#1-what-is-ported)'s row shape verbati
 
 | # | Where | Form |
 |---|---|---|
-| 1 | [§1](#1-what-is-ported), first table | `**1.51.1**` in a table cell |
+| 1 | [§1](#1-what-is-ported), first table | `**1.52.0**` in a table cell |
 | 2 | [`website/app/utils/upstream-baselines.ts`](./website/app/utils/upstream-baselines.ts) | the site's machine-readable copy (hero chip, introduction, component pages) |
 | 3 | [`website/content/3.components/1.index.md`](./website/content/3.components/1.index.md) | last cell of each component row |
 
@@ -1376,6 +1376,11 @@ A sync runs the full gate in [`AGENTS.md`](./AGENTS.md#verification).
 
 | Date | Package | From → To | Commit | What was ported |
 |---|---|---|---|---|
+| 2026-12-22 | `convex` | 1.51.1 → 1.52.0 | #225 | Nothing: no commits in the mapped paths. Two commits in `src/browser/sync` (`11c5b33`, `1f28fea`) build the sync client's session ID from `crypto.getRandomValues`, and warn once where only `Math.random` exists. The port constructs `BaseConvexClient` rather than re-implementing it, so apps get this from their own `convex`. The published `react`, `nextjs`, `react-clerk` and `react-auth0` files are byte-identical; exports, peers and `engines` unchanged. The `ws` dependency moves to 8.23.1. The rest is the CLI, `signJwt` from `convex/server` and `v.function()` component variables |
+| 2026-12-22 | `@convex-dev/polar` | 0.9.3 → 0.10.0 | #225 | Nothing: no commits in `src/react`, the published files are byte-identical, and the two actions the components call keep their arguments and results. The peer range moves to `>=0.10.0 <0.11.0`. The release is breaking on the deployment: it needs `@polar-sh/sdk` 1.x, webhook payloads use snake_case fields, and the webhook endpoint's API version is `2026-10`. 0.9.4 lets the component read its token and server from component environment variables |
+| 2026-12-22 | `@convex-dev/rate-limiter` | 0.4.3 → 0.5.0 | #225 | Nothing: no commits in `src/react`. In `shared.ts` (`9c0534e`) `calculateRateLimit` reads a stored value that isn't finite as a full limit; the port imports that function. The peer range moves to `>=0.5.0 <0.6.0`. The release is breaking on the deployment: a `count` that isn't a finite number of at least 0 throws |
+| 2026-12-22 | `@convex-dev/r2` | 0.11.0 → 0.11.1 | #225 | Nothing: no commits in `src/vue` or `client/upload.ts`, and the published `vue` and `browser` files are byte-identical; exports unchanged. The component can read the bucket's settings from component environment variables, and logs a deprecation warning when it falls back to the ones the client passes. Its `convex` peer, `^1.43.0`, stays below the module's floor |
+| 2026-12-22 | `convex-helpers` | 0.1.138 → 0.1.140 | #225 | Nothing: no commits in `react.ts` or `react/`, and the published React files are byte-identical; exports and peers unchanged. The releases fix `server/stream` index keys and the `v.commitTs()` validator |
 | 2026-12-07 | `convex` | 1.51.0 → 1.51.1 | #217 | Nothing: one commit, `6590826`, renames the `SearchIndexTooLarge` server disconnect reason to `TextIndexTooLarge` in `src/browser/sync/web_socket_manager.ts`, which the port imports rather than re-implements, so apps get it from their own `convex`. Outside the CLI, the published package differs only in that file and the version string: `react`, `nextjs` and the `browser` types are byte-identical; exports, peers and `engines` unchanged |
 | 2026-12-06 | `@convex-dev/r2` | 0.10.4 → 0.11.0 | #211 | `uploadWithProgress` is exported now, from the new `@convex-dev/r2/browser` entry (`3df1c2d`, convex/r2#101), so D-21 is gone: `useUploadFile` imports it from there, and the copy and its test are deleted. The mapped `vue` entry and `client/upload.ts` are byte-identical to 0.10.4. The release's other change, built-in pagination for `listMetadata` with opaque cursors, runs on the deployment. The peer range moves to `>=0.11.0 <0.12.0`, the first version with the entry |
 | 2026-12-06 | `@convex-dev/better-auth` | 0.13.0 → 0.13.1 | #211 | Nothing: no commits in the mapped paths, and the published `react`, `nextjs`, `utils` and client plugin files are byte-identical; exports unchanged. The release supports Better Auth 1.7.22's verification consume, unblocks the OAuth Provider and MCP plugins and reads `?` in origin patterns as a wildcard, all on the deployment, and raises its `better-auth` peer to `>=1.7.25 <1.8.0`, so the module's moves to `~1.7.25` |
