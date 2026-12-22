@@ -12,14 +12,14 @@
   "dependencies": {
     "@convex-dev/polar": "^0.10.0",
     "@convex-dev/rate-limiter": "^0.5.0",
-    "@polar-sh/checkout": "^0.6.0",
+    "@polar-sh/checkout": "^0.6.2",
     "convex": "^1.52.0",
     "docus": "^5.15.1",
     "nuxt": "catalog:",
     "nuxt-convex-module": "workspace:*"
   },
   "devDependencies": {
-    "@nuxt/content": "^3.17.0",
+    "@nuxt/content": "^3.17.1",
     "@nuxt/fonts": "^1.2.2",
     "@nuxtjs/i18n": "^10.8.0",
     "nuxt-security": "^2.6.0"
