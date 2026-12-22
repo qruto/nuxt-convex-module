@@ -44,7 +44,7 @@ reason = "Fixed in vue-i18n 11.4.14; the lockfile resolves 11.4.25. osv.dev's co
 [[IgnoredVulns]]
 id = "GHSA-37g9-w4hg-h9qr"
 effectiveUntil = 2027-01-31T00:00:00Z
-reason = "ws, fixed in 8.23.0. convex pins ws 8.21.0 exactly and loads it only in its CLI (`convex run --watch`, the network test), as a client of our own Convex deployment. engine.io-client (under socket.io-client, via @nuxt/content) allows ~8.21.0, but it runs only in @nuxt/content's preview mode in the browser, where its `browser` map swaps in the native WebSocket and ws is never loaded."
+reason = "ws, fixed in 8.23.0. engine.io-client (under socket.io-client, via @nuxt/content) allows ~8.21.0, but it runs only in @nuxt/content's preview mode in the browser, where its `browser` map swaps in the native WebSocket and ws is never loaded."
 
 # node-tar: every advisory below except GHSA-ph3c-p786-j4rp is fixed only in
 # tar 8, a major that @mapbox/node-pre-gyp's ^7.4.0 doesn't allow. tar arrives

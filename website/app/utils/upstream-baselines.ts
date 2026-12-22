@@ -27,7 +27,7 @@ export const upstreamBaselines = {
   // same baseline with their own `entry`.
   'convex': {
     package: 'convex',
-    version: '1.51.1',
+    version: '1.52.0',
     entries: 'convex/react + convex/nextjs',
   },
   'better-auth': {
@@ -42,12 +42,12 @@ export const upstreamBaselines = {
   },
   'polar': {
     package: '@convex-dev/polar',
-    version: '0.9.3',
+    version: '0.10.0',
     entries: 'react components',
   },
   'rate-limiter': {
     package: '@convex-dev/rate-limiter',
-    version: '0.4.3',
+    version: '0.5.0',
     entries: 'react',
   },
   'presence': {
@@ -57,7 +57,7 @@ export const upstreamBaselines = {
   },
   'r2': {
     package: '@convex-dev/r2',
-    version: '0.11.0',
+    version: '0.11.1',
     entries: 'vue',
   },
   'persistent-text-streaming': {
@@ -67,7 +67,7 @@ export const upstreamBaselines = {
   },
   'convex-helpers': {
     package: 'convex-helpers',
-    version: '0.1.138',
+    version: '0.1.140',
     entries: 'react + react/cache + react/sessions',
   },
 } as const satisfies Record<string, UpstreamBaseline>
