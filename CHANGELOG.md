@@ -18,19 +18,19 @@
 
 #### Dependencies
 
-- ⚠️  Update dependencies and fix open advisories ([#230](https://github.com/qruto/nuxt-convex-module/pull/230))
+- Update dependencies and fix open advisories ([#230](https://github.com/qruto/nuxt-convex-module/pull/230))
 - Update hono, es-toolkit and postcss-selector-parser ([#234](https://github.com/qruto/nuxt-convex-module/pull/234))
-
-#### Release
-
-- V0.17.0 ([#224](https://github.com/qruto/nuxt-convex-module/pull/224))
-- V0.17.0 ([#232](https://github.com/qruto/nuxt-convex-module/pull/232))
 
 #### ⚠️ Breaking Changes
 
-- **parity:** ⚠️  Track convex 1.52, polar 0.10 and rate-limiter 0.5 ([#225](https://github.com/qruto/nuxt-convex-module/pull/225))
-- ⚠️  Remove the auth names deprecated in 0.15 ([#223](https://github.com/qruto/nuxt-convex-module/pull/223))
-- **Dependencies:** ⚠️  Update dependencies and fix open advisories ([#230](https://github.com/qruto/nuxt-convex-module/pull/230))
+- **parity:** ⚠️  Track convex 1.52, polar 0.10 and rate-limiter 0.5 ([#225](https://github.com/qruto/nuxt-convex-module/pull/225)). Only apps that use one of these two components have to update:
+  - `@convex-dev/polar` is now `>=0.10.0 <0.11.0`. Update `@polar-sh/sdk` to 1.x with it, set the webhook endpoint's API version to `2026-10` in Polar, and use snake_case fields when you read webhook payloads or the results of `createCheckoutSession`, `changeSubscription` and `cancelSubscription`.
+  - `@convex-dev/rate-limiter` is now `>=0.5.0 <0.6.0`. It throws on a `count` that is negative or not a finite number. Use `credit` to give capacity back.
+- ⚠️  Remove the auth names deprecated in 0.15 ([#223](https://github.com/qruto/nuxt-convex-module/pull/223)). Each was the new name under its old one, so rename:
+  - `provideConvexAuthFromClerk` → `provideConvexWithClerk`
+  - `provideConvexAuthFromAuth0` → `provideConvexWithAuth0`
+  - `convexAuth` (Better Auth server helper) → `convexBetterAuthNuxt`
+  - `ConvexAuthEvent`, `ConvexAuthOptions`, `ConvexAuthService` → `ConvexBetterAuthEvent`, `ConvexBetterAuthOptions`, `ConvexBetterAuthService`
 
 ### ❤️ Contributors
 
