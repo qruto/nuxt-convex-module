@@ -39,14 +39,19 @@ Verified from a clean state: `rm -rf .nuxt dist`, then the command above.
 | Include source files outside the Root Directory | **on** | The module is imported from the repo root |
 | `ENABLE_EXPERIMENTAL_COREPACK` | `1` | Uses the `packageManager` pin instead of Vercel's own pnpm |
 | Production env | `CONVEX_DEPLOY_KEY`, `NUXT_PUBLIC_CONVEX_SITE_URL` | The live deployment's Convex project |
+| Ignored Build Step | **Automatic** | What deploys is decided below. A command here can cancel a deploy someone asked for |
 | Preview env | **nothing Convex-related** | Previews are off; see below |
 | Deployment Protection → Vercel Authentication | **off** | Turned off while previews were public (Vercel's scopes are *all*, *previews only*, or *production URLs + previews* — there is no "production only"). With previews off it only exposes production's own `*.vercel.app` URLs; the production domain is exempt anyway, and this is a public docs site |
 
-## Previews on a pull request
+## What deploys
 
-Vercel builds `main` only. `git.deploymentEnabled` in `vercel.json` turns every branch off
-(`"**": false`) and `main` back on (`"main": true`): a branch deploys when any rule that matches
-it is `true`. The pattern is `**`, not `*`, so branch names with a slash match too.
+Nothing deploys by itself. `git.deploymentEnabled` is `false` in `vercel.json`, so neither a merge to
+`main` nor a push to any other branch builds on Vercel: build minutes go to deploys someone asked
+for. To publish the site, after a release for example, open the project in Vercel, choose **Create
+Deployment** and pick `main`. Deploy from Git, not with `vercel deploy` from a checkout: that uploads
+the local folder, uncommitted changes included.
+
+## Previews on a pull request
 
 A pull request gets one preview: the **StackBlitz** link from the pkg.pr.new comment. It runs
 `examples/playground`, a real Nuxt app on the PR's *package build*, against a development deploy
