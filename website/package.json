@@ -19,7 +19,7 @@
     "nuxt-convex-module": "workspace:*"
   },
   "devDependencies": {
-    "@nuxt/content": "^3.17.0",
+    "@nuxt/content": "^3.17.1",
     "@nuxt/fonts": "^1.2.2",
     "@nuxtjs/i18n": "^10.8.0",
     "nuxt-security": "^2.6.0"
