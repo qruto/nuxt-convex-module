@@ -72,7 +72,30 @@ Convex runs the backend in a deployment. `convex dev --once` connects to one (cr
 
   In PowerShell: `$env:CONVEX_AGENT_MODE='anonymous'; npx convex dev --once`.
 
-- **The user wants a cloud deployment.** That needs their Convex login in a browser. Ask them to run `npx convex dev` in their own terminal and pick or create a project, then continue with step 3 once `.env.local` has `CONVEX_DEPLOYMENT`. Never run `npx convex login` for them.
+- **The user wants a cloud deployment.** That uses their Convex account, so ask first and wait for a yes. Ask too whether to create a project or connect an existing one. If `CONVEX_DEPLOY_KEY` is set in the environment, `.env.local` or `.env`, stop and ask the user what to do with it: the CLI can use that key instead of their login. Then:
+
+  1. Run `npx convex login status`. If it says `Not logged in`, log in with this command. It prints a link and waits, so run it in the background and give the user the link to approve in their browser. Then run `status` again.
+
+     ```bash
+     npx convex login --device-name "<name for this computer>" --no-open
+     ```
+
+  2. Show the user the teams that `status` lists, and wait for them to confirm that this is the right account and choose a team. `status` may not name the account, so if the user can't tell from the teams, run the login command again with `--force`: they then choose the account in the browser. If the account has no teams, stop and let the user sort that out.
+  3. Create the project:
+
+     ```bash
+     npx convex dev --once --configure new --team <team-slug> --project <name> --dev-deployment cloud
+     ```
+
+     Or connect an existing one. Ask for its slug, as it appears in the dashboard URL, not its display name:
+
+     ```bash
+     npx convex dev --once --configure existing --team <team-slug> --project <project-slug> --dev-deployment cloud
+     ```
+
+     If the first command stops after it created the project, don't run it again, which could create a second one. Connect to the created project with the second command.
+
+  If the user prefers to do it themselves, or a command stops with `Cannot prompt for input` (a new account has to accept Convex's terms, for example), ask them to run `npx convex dev --configure --dev-deployment cloud` in their own terminal and pick the project there. Without `--configure`, `convex dev` keeps using a deployment that is already set up, such as a local one. Continue with section 3 below once it prints `Convex functions ready!` and the comment after `CONVEX_DEPLOYMENT` in `.env.local` (`# team: …, project: …`) names the project they picked.
 
 A local deployment runs only while `convex dev` runs. The `dev` script keeps it running, so that is the command the user starts.
 
