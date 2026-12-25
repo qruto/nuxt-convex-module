@@ -72,7 +72,16 @@ Convex runs the backend in a deployment. `convex dev --once` connects to one (cr
 
   In PowerShell: `$env:CONVEX_AGENT_MODE='anonymous'; npx convex dev --once`.
 
-- **The user wants a cloud deployment.** That needs their Convex login in a browser. Ask them to run `npx convex dev` in their own terminal and pick or create a project, then continue with step 3 once `.env.local` has `CONVEX_DEPLOYMENT`. Never run `npx convex login` for them.
+- **The user wants a cloud deployment.** That logs in to their Convex account and creates a project there, so ask first and wait for a yes. Then run:
+
+  ```bash
+  npx convex login --device-name "<name for this computer>" --no-open
+  npx convex dev --once --configure new --project <name> --dev-deployment cloud
+  ```
+
+  The login prints a link and waits, so run it in the background and give the user the link to approve in their browser. If they belong to several teams (`npx convex login status` lists them), ask which one and add `--team <slug>` to the second command.
+
+  If the user prefers to do it themselves, or a command stops with `Cannot prompt for input` (a new account has to accept Convex's terms, for example), ask them to run `npx convex dev` in their own terminal. Continue with step 3 once `.env.local` has `CONVEX_DEPLOYMENT`.
 
 A local deployment runs only while `convex dev` runs. The `dev` script keeps it running, so that is the command the user starts.
 
