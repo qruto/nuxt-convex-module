@@ -95,7 +95,7 @@ Convex runs the backend in a deployment. `convex dev --once` connects to one (cr
 
      If the first command stops after it created the project, don't run it again, which could create a second one. Connect to the created project with the second command.
 
-  If the user prefers to do it themselves, or a command stops with `Cannot prompt for input` (a new account has to accept Convex's terms, for example), ask them to run `npx convex dev` in their own terminal. Continue with step 3 once it prints `Convex functions ready!`.
+  If the user prefers to do it themselves, or a command stops with `Cannot prompt for input` (a new account has to accept Convex's terms, for example), ask them to run `npx convex dev` in their own terminal. Continue with section 3 below once it prints `Convex functions ready!`.
 
 A local deployment runs only while `convex dev` runs. The `dev` script keeps it running, so that is the command the user starts.
 
