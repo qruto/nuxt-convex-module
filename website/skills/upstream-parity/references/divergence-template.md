@@ -56,8 +56,9 @@ Use this, not a `D-*`, when upstream's code is wrong and the port does the corre
 
 ## After writing the entry
 
-1. Add a comment marker at the source site — `// PARITY: D-nn`, or ` * PARITY: D-nn` inside a
-   JSDoc block. Put it directly above the explanatory comment.
+1. Add a comment marker with the entry's own ID at the source site — `// PARITY: D-nn`, or
+   ` * PARITY: D-nn` inside a JSDoc block (`F-nn` for an `F-*` entry, `A-nn` for an `A-*`). Put
+   it directly above the explanatory comment.
 2. If the file is new, add it to §1's file map.
 3. Run `pnpm vitest --project unit --run test/unit/parity-manifest.test.ts` — it fails if the
    ID, the marker and the cited test do not all line up.
