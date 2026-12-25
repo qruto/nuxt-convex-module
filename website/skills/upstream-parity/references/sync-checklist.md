@@ -9,7 +9,7 @@ One pass, per upstream release. Tick in order — later steps assume earlier one
 
 ## Diff
 
-- [ ] `pnpm parity:diff <convex|better-auth|polar> [to]` — the commit list (the *why*), then the
+- [ ] `pnpm parity:diff <tier> [to]` — the commit list (the *why*), then the
       diff (the *what*), over the mapped paths **and** the internals the port re-implements.
 - [ ] `npm view <package>@<old> exports` against `<new>` — a new entry point is a scope decision.
 - [ ] Classify every hunk: port / skip (formatting) / skip (`@internal`) / skip (already ruled

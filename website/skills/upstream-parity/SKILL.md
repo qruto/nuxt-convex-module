@@ -2,8 +2,9 @@
 name: upstream-parity
 description: >-
   Keep nuxt-convex-module diffable against its upstream React/Next sources.
-  Use when a new convex, @convex-dev/better-auth or @convex-dev/polar release
-  lands, when bumping a pinned baseline, when porting an upstream change into
+  Use when a package pinned in PARITY.md §1 (convex, convex-helpers or a
+  @convex-dev/* component) gets a new release, when bumping a pinned
+  baseline, when porting an upstream change into
   the Vue/Nuxt runtime, when adding a Vue-only extension or a deliberate
   divergence, or when auditing whether PARITY.md still describes the source
   tree, or when a new Nuxt minor lands and the repository's Nuxt line has to
@@ -21,9 +22,9 @@ sync is scoped to whichever one released:
 - **Convex's own client** — the official React/Next entry points shipped inside the `convex`
   package (`convex/react`, `convex/nextjs`, `convex/react-clerk`, `convex/react-auth0`). One
   baseline covers all four.
-- **Convex components that ship a React/Next client** — separate npm packages on their own
-  release schedules, each with **its own** baseline: `@convex-dev/better-auth`,
-  `@convex-dev/polar`.
+- **Other packages that ship a React/Next client** — `convex-helpers` and the `@convex-dev/*`
+  components: separate npm packages on their own release schedules, each with **its own**
+  baseline. [`PARITY.md` §1](../../../PARITY.md#1-what-is-ported) lists them.
 
 The goal is **file-for-file diffability**: when upstream releases, the corresponding Vue file
 should change in the same shape.
@@ -50,9 +51,8 @@ the pinned baseline"). Finish the sync on that PR's branch.
 
 ### 1. Read the current baseline
 
-[`PARITY.md` §1](../../../PARITY.md#1-what-is-ported) gives the pinned version per tier:
-`convex` (repository `convex/convex-js`, tags `npm/<version>`), `@convex-dev/better-auth`
-(`convex/better-auth`, `v<version>`) and `@convex-dev/polar` (`convex/polar`, `v<version>`).
+[`PARITY.md` §1](../../../PARITY.md#1-what-is-ported) gives the pinned version, repository and
+tag of each package. `pnpm parity:diff` with no arguments prints the tier names it accepts.
 
 **Sync one tier at a time.** A `convex` release moves one baseline covering all four of its
 entry points; a component release moves only that component's. Bumping one never implies
@@ -99,13 +99,12 @@ point is a scope decision (step 3's last row).
 | Touching something PARITY.md lists as a divergence (`D-*`) | Re-read that entry's **On sync** line first. Several say "do not sync back" |
 | In a file the port does not map | Check whether it *should* be mapped now — a new upstream entry point is a scope decision, not a silent port |
 
-The fourth row is the one people get wrong. Two of the last three convex releases landed
-entirely in that category.
+The fourth row is the one people get wrong.
 
 ### 4. Move the version everywhere it is stated
 
-- The devDependency in `package.json` (and `website/package.json` for `convex` and
-  `@convex-dev/polar`), plus the lockfile. `package-contract.test.ts` holds the installed
+- The devDependency in `package.json`, and in `website/package.json` where it lists the
+  package, plus the lockfile. `package-contract.test.ts` holds the installed
   version to the baseline.
 - The three baseline sites in [`PARITY.md` §4](../../../PARITY.md#on-every-baseline-bump).
   `test/unit/upstream-baselines.test.ts` fails if they drift apart; keep §1's row shape.
@@ -174,8 +173,8 @@ Before writing one, ask whether it is really a `D-*`:
 - Purely *additional* surface → `A-*`, under whichever §3.3 group it fits: *ergonomics*,
   *wiring and plumbing*, *security guards*, *tooling*.
 - Actually different *behaviour* → `D-*`, under its §3.2 group: *forced by the Vue/Nitro runtime*,
-  *consequences of an unimportable upstream internal*, or *type and signature refinements*. If
-  none fits, that is worth a new group, not a stretched one.
+  *consequences of an unimportable upstream internal*, *type and signature refinements*, or
+  *diagnostics*. If none fits, that is worth a new group, not a stretched one.
 - Upstream's code is *wrong* and the port does the correct thing → an `F-*` entry in
   [§3.5](../../../PARITY.md#35-upstream-bugs-fixed-in-the-port-f-), not a `D-*`. A fix is not a
   difference in behaviour. Add a **Reported** line with the upstream issue or pull request.
