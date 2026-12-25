@@ -72,16 +72,21 @@ Convex runs the backend in a deployment. `convex dev --once` connects to one (cr
 
   In PowerShell: `$env:CONVEX_AGENT_MODE='anonymous'; npx convex dev --once`.
 
-- **The user wants a cloud deployment.** That logs in to their Convex account and creates a project there, so ask first and wait for a yes. Then run:
+- **The user wants a cloud deployment.** That uses their Convex account, so ask first and wait for a yes. Ask too whether to create a project or connect an existing one. Then:
 
-  ```bash
-  npx convex login --device-name "<name for this computer>" --no-open
-  npx convex dev --once --configure new --project <name> --dev-deployment cloud
-  ```
+  1. Run `npx convex login status`. If it lists teams, this machine is already logged in: check with the user that it is the right account, and which team to use. If not, log in with the command below. It prints a link and waits, so run it in the background and give the user the link to approve in their browser. Then run `status` again to see the teams.
 
-  The login prints a link and waits, so run it in the background and give the user the link to approve in their browser. If they belong to several teams (`npx convex login status` lists them), ask which one and add `--team <slug>` to the second command.
+     ```bash
+     npx convex login --device-name "<name for this computer>" --no-open
+     ```
 
-  If the user prefers to do it themselves, or a command stops with `Cannot prompt for input` (a new account has to accept Convex's terms, for example), ask them to run `npx convex dev` in their own terminal. Continue with step 3 once `.env.local` has `CONVEX_DEPLOYMENT`.
+  2. Create the project, or connect an existing one with `--configure existing`:
+
+     ```bash
+     npx convex dev --once --configure new --team <slug> --project <name> --dev-deployment cloud
+     ```
+
+  If the user prefers to do it themselves, or a command stops with `Cannot prompt for input` (a new account has to accept Convex's terms, for example), ask them to run `npx convex dev` in their own terminal. Continue with step 3 once it prints `Convex functions ready!`.
 
 A local deployment runs only while `convex dev` runs. The `dev` script keeps it running, so that is the command the user starts.
 
