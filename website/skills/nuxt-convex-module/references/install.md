@@ -74,17 +74,26 @@ Convex runs the backend in a deployment. `convex dev --once` connects to one (cr
 
 - **The user wants a cloud deployment.** That uses their Convex account, so ask first and wait for a yes. Ask too whether to create a project or connect an existing one. Then:
 
-  1. Run `npx convex login status`. If it lists teams, this machine is already logged in: check with the user that it is the right account, and which team to use. If not, log in with the command below. It prints a link and waits, so run it in the background and give the user the link to approve in their browser. Then run `status` again to see the teams.
+  1. Run `npx convex login status`. If it says `Not logged in`, log in with this command. It prints a link and waits, so run it in the background and give the user the link to approve in their browser. Then run `status` again.
 
      ```bash
      npx convex login --device-name "<name for this computer>" --no-open
      ```
 
-  2. Create the project, or connect an existing one with `--configure existing`:
+  2. Show the user the teams that `status` lists, and wait for them to confirm that this is the right account and choose a team. If it is the wrong account or it has no teams, stop and let the user sort that out.
+  3. Create the project:
 
      ```bash
-     npx convex dev --once --configure new --team <slug> --project <name> --dev-deployment cloud
+     npx convex dev --once --configure new --team <team-slug> --project <name> --dev-deployment cloud
      ```
+
+     Or connect an existing one. Ask for its slug, as it appears in the dashboard URL, not its display name:
+
+     ```bash
+     npx convex dev --once --configure existing --team <team-slug> --project <project-slug> --dev-deployment cloud
+     ```
+
+     If the first command stops after it created the project, don't run it again, which could create a second one. Connect to the created project with the second command.
 
   If the user prefers to do it themselves, or a command stops with `Cannot prompt for input` (a new account has to accept Convex's terms, for example), ask them to run `npx convex dev` in their own terminal. Continue with step 3 once it prints `Convex functions ready!`.
 
