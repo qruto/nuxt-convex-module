@@ -3,7 +3,7 @@ import { once } from 'node:events'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { describe, expect, it } from 'vitest'
-import { isStoredForEveryone } from '../../src/runtime/better-auth/nuxt/shared-render'
+import { CACHING_HEADERS, isStoredForEveryone } from '../../src/runtime/better-auth/nuxt/shared-render'
 import privateResponsePlugin, { markPrivateResponse, type ResponseEvent } from '../../src/runtime/nuxt/private-response'
 
 // A response that carries one visitor's token or cookies stays out of every
@@ -25,11 +25,11 @@ function nodeEvent(headers: Record<string, string>) {
 }
 
 describe('a response marked private', () => {
-  it('overrides every caching header set after the mark', () => {
+  it('sends every caching header as private, set before or not', () => {
     const event = nodeEvent({ 'cache-control': 's-maxage=600', 'netlify-cdn-cache-control': 'public, max-age=600' })
     markPrivateResponse(event)
     send(event)
-    expect(event.headers).toEqual({ 'cache-control': 'private, no-store', 'netlify-cdn-cache-control': 'private, no-store' })
+    expect(event.headers).toEqual(Object.fromEntries(CACHING_HEADERS.map(name => [name, 'private, no-store'])))
   })
 
   it('is answered in full, not with a 304 that skips the hook', () => {

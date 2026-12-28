@@ -308,6 +308,27 @@ describe('useAsyncPaginatedQuery', () => {
 })
 
 describe('useAsyncPaginatedQuery and its server page', () => {
+  it('does not bring it back for the same args, though nothing read them in between', async () => {
+    const client = testClient()
+    const key = 'async-paginated:moved-back'
+    const args = ref<Record<string, never> | 'skip'>({})
+    const { mounted, result } = await mount(
+      client,
+      () => useAsyncPaginatedQuery(queryRef, args, { initialNumItems: 2, key }),
+      { key, page: [{ _id: '1', body: 'from the server' }], isDone: false },
+    )
+    await result
+    expect(result.results.value).toHaveLength(1)
+
+    args.value = 'skip'
+    args.value = {}
+    expect(result.results.value).toStrictEqual([])
+    expect(result.status.value).toBe('LoadingFirstPage')
+
+    mounted.unmount()
+    await client.close()
+  })
+
   it('keeps it through a browser refresh, and loadMore waits for the live page', async () => {
     const client = testClient()
     const key = 'async-paginated:refresh'

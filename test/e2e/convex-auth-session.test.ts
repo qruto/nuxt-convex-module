@@ -39,10 +39,20 @@ describe('a Convex Auth session on the server', () => {
     expect(await (await fetch('/cached', SIGNED_IN)).text()).not.toContain(TOKEN)
     expect(await (await fetch('/cached')).text()).not.toContain(TOKEN)
   })
+
+  // Nuxt renders an error page in a request of its own, which no `isr` or `swr`
+  // rule matches, and the host adds its caching header for the address asked.
+  it('keeps an error page with the token out of the host\'s cache', async () => {
+    const response = await fetch('/no/such/page', { headers: { ...SIGNED_IN.headers, accept: 'text/html' } })
+    expect(response.status).toBe(404)
+    expect(await response.text()).toContain(TOKEN)
+    expect(response.headers.get('cache-control')).toBe('private, no-store')
+    expect(response.headers.get('netlify-cdn-cache-control')).toBe('private, no-store')
+  })
 })
 
 describe('an OAuth return', () => {
-  it.each(['/live', '/prerendered'])('is read on %s, and its parameters leave the URL', async (path) => {
+  it.each(['/live', '/prerendered', '/guest'])('is read on %s, and its parameters leave the URL', async (path) => {
     const page = await createPage()
     await page.goto(url(`${path}?convexAuthError=access_denied&tab=2`), { waitUntil: 'hydration' })
 

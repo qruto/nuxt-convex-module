@@ -23,7 +23,7 @@ vi.mock('#app', () => ({
 vi.mock('../../../src/runtime/convex-auth/vue/client', () => ({ useAuth }))
 
 const middleware = (await import('../../../src/runtime/convex-auth/nuxt/middleware')).default as unknown as
-  (to: { path: string, fullPath: string }) => Promise<unknown>
+  (to: { path: string, fullPath: string }, from?: { path: string }) => Promise<unknown>
 const guest = (await import('../../../src/runtime/convex-auth/nuxt/guest-middleware')).default as unknown as
   (to: { path: string, fullPath: string, query: Record<string, unknown> }) => Promise<unknown>
 
@@ -72,6 +72,18 @@ describe('convex-auth route middleware, in the browser', () => {
     state.isLoading.value = false
     expect(await result).toBeUndefined()
     expect(navigateTo).not.toHaveBeenCalled()
+  })
+
+  // Nuxt gives a prerendered page its query back with a navigation, and the
+  // session starts to load after it.
+  it('does not wait on a page the server rendered, only when leaving it', async () => {
+    app({ serverRendered: true })
+    const state = auth({ isLoading: true, isAuthenticated: false })
+    expect(await middleware(route('/login?tab=2'), route('/login'))).toBeUndefined()
+
+    const leaving = middleware(route('/dashboard'), route('/login'))
+    state.isLoading.value = false
+    expect(await leaving).toEqual(login('/dashboard'))
   })
 
   // The server ran the same guard for this render, and the session is not

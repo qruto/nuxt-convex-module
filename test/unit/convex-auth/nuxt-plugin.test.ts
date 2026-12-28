@@ -195,6 +195,42 @@ describe('convex-auth cookie-session plugin', () => {
     expect(use(() => useAuthToken()).value).toBeNull()
   })
 
+  // PARITY: F-21
+  // Each of the three answers with cookies, so the last answer wins.
+  it('refreshes, signs in and signs out one at a time', async () => {
+    const answers: Array<(body: unknown) => void> = []
+    const asked: string[] = []
+    vi.stubGlobal('fetch', vi.fn((address: string) => new Promise<Response>((resolve) => {
+      asked.push(address.replace('/api/_convex/auth/', ''))
+      answers.push(body => resolve(new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } })))
+    })))
+    const { use, call } = run({ token: TOKEN })
+    call('app:suspense:resolve')
+    await vi.waitFor(() => expect(use(() => useAuthToken()).value).toBe(TOKEN))
+    const authClient = useSessionWatcher.mock.calls[0]![0] as AuthClient
+    const signIn = makeFunctionReference<'mutation'>('auth:signInWithUsernamePassword') as never
+    const settle = () => new Promise(resolve => setTimeout(resolve, 20))
+
+    const refreshed = authClient.fetchAccessToken({ forceRefreshToken: true })
+    await vi.waitFor(() => expect(asked).toEqual(['refresh']))
+    const signedIn = use(() => useAuthSignInApi()).mutation(signIn, {} as never)
+    const signedOut = use(() => useAuthActions()).signOut()
+    await settle()
+    expect(asked).toEqual(['refresh'])
+
+    answers[0]!({ tokens: { accessToken: TOKEN } })
+    await refreshed
+    await vi.waitFor(() => expect(asked).toEqual(['refresh', 'signin?path=/api/mutation']))
+    await settle()
+    expect(asked).toHaveLength(2)
+
+    answers[1]!({ status: 'success', value: null })
+    await signedIn
+    await vi.waitFor(() => expect(asked.at(-1)).toBe('signout'))
+    answers[2]!({ tokens: null })
+    await signedOut
+  })
+
   // The route keeps the callback params after a bare `history.replaceState`.
   it('strips an OAuth callback from the URL through the router', async () => {
     const storage = new Map<string, string>()

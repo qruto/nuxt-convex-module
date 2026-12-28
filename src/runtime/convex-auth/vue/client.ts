@@ -95,9 +95,9 @@ export function useAuth(): ConvexAuthInternal {
  * result flips to `false`, and the local session is cleared without waiting
  * for the access token to expire.
  *
- * Upon `false`, it triggers a full `signOut`. In addition to clearing client
- * signed-in state, under SSR it clears the cookies holding the dead tokens.
- * On an already-revoked session the Convex `signOut` call is a no-op.
+ * Upon `false`, it ends the session ({@link endSession}). In addition to
+ * clearing client signed-in state, under SSR it clears the cookies holding the
+ * dead tokens.
  *
  * Upstream's `<SessionWatcher>` reads the auth client and the Convex auth
  * state from context, and its `useQuery` reads the Convex client the
@@ -134,10 +134,23 @@ export function useSessionWatcher(
     watch(
       () => hasLiveSession.value === false,
       (revoked) => {
-        if (revoked && sessionOf(authClient.getAccessToken()) === watched) void authClient.signOut()
+        if (revoked && sessionOf(authClient.getAccessToken()) === watched) void endSession(authClient, watched)
       },
     )
   }
+}
+
+/**
+ * End `session`, and keep one that has replaced it.
+ *
+ * `signOut` clears whatever session is stored once its request returns, and by
+ * then another tab may have stored a new one. A refresh takes turns with the
+ * other tabs: it clears a revoked session and picks up a new one. Only a session
+ * that still refreshes is signed out.
+ */
+async function endSession(authClient: AuthClient, session: string | undefined): Promise<void> {
+  const token = await authClient.fetchAccessToken({ forceRefreshToken: true }).catch(() => authClient.getAccessToken())
+  if (token !== null && sessionOf(token) === session) await authClient.signOut()
 }
 
 /**

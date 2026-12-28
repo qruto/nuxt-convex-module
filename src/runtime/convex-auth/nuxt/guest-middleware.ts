@@ -18,10 +18,10 @@ import { pageSession } from './page-session'
  * </script>
  * ```
  */
-export default defineNuxtRouteMiddleware(async (to) => {
+export default defineNuxtRouteMiddleware(async (to, from) => {
   // Captured before any await, which loses the async context `navigateTo` needs.
   const nuxtApp = useNuxtApp()
-  if (await pageSession(nuxtApp) !== true) return
+  if (await pageSession(nuxtApp, to, from) !== true) return
   const target = resolveAuthRedirect(to.query.redirect)
   // A guest-only `/` would otherwise redirect to itself without end.
   if (target === to.fullPath) return

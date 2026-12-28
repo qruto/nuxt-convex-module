@@ -17,7 +17,7 @@ import { pageSession } from './page-session'
  * </script>
  * ```
  */
-export default defineNuxtRouteMiddleware(async (to) => {
+export default defineNuxtRouteMiddleware(async (to, from) => {
   const loginPath = useRuntimeConfig().public.convex.loginPath || '/login'
   // Captured before any await, which loses the async context `navigateTo` needs.
   const nuxtApp = useNuxtApp()
@@ -25,6 +25,6 @@ export default defineNuxtRouteMiddleware(async (to) => {
 
   // Signed in, by the server's answer for the page it renders and by the
   // session's own state in the browser. `undefined`: the server decided.
-  const authed = await pageSession(nuxtApp)
+  const authed = await pageSession(nuxtApp, to, from)
   if (authed === false && to.path !== loginPath) return toLogin()
 })
