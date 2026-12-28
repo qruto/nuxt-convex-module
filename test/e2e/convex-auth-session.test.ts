@@ -1,4 +1,4 @@
-// PARITY: N-17, A-22
+// PARITY: N-17, A-12, A-22
 import { fileURLToPath } from 'node:url'
 import { AUTH_JWT_COOKIE } from '@convex-dev/auth/ssr'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -8,7 +8,14 @@ import { startConvexStub } from './helpers/convex-stub'
 // Convex Auth's cookie sessions on a built app: what a server render may carry,
 // and an OAuth return to a page Nuxt hydrates without its query.
 
-const stub = await startConvexStub()
+const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
+/** An access token an hour from expiry. The server only decodes it. */
+const TOKEN = `${encode({ alg: 'RS256' })}.${encode({ sub: 'session-1', exp: Math.floor(Date.now() / 1000) + 3600 })}.signature`
+
+const stub = await startConvexStub({
+  // What `completeSignIn` answers.
+  mutationValue: { status: 'complete', tokens: { accessToken: TOKEN, refreshToken: 'refresh-1', refreshTokenExpiresAt: Date.now() + 86_400_000, userId: 'user-1' } },
+})
 afterAll(() => stub.close())
 
 await setup({
@@ -23,9 +30,6 @@ await setup({
   },
 })
 
-const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url')
-/** An access token an hour from expiry. The server only decodes it. */
-const TOKEN = `${encode({ alg: 'RS256' })}.${encode({ sub: 'session-1', exp: Math.floor(Date.now() / 1000) + 3600 })}.signature`
 const SIGNED_IN = { headers: { cookie: `${AUTH_JWT_COOKIE}=${TOKEN}` } }
 
 describe('a Convex Auth session on the server', () => {
@@ -59,5 +63,20 @@ describe('an OAuth return', () => {
     await page.locator('[data-test="flow"]', { hasText: 'ACCESS_DENIED' }).waitFor()
     await page.locator('[data-test="query"]', { hasText: /^\s*\{"tab":"2"\}\s*$/ }).waitFor()
     expect(page.url()).toBe(url(`${path}?tab=2`))
+  })
+
+  // The code leaves the URL with a navigation to the page it is on, and the
+  // guest middleware waits there for the sign-in to finish.
+  it.each(['/login', '/guest'])('to the guests-only %s goes on to ?redirect=', async (path) => {
+    const page = await createPage()
+    await page.goto(url('/live'), { waitUntil: 'hydration' })
+    await page.evaluate(([key, flow]) => localStorage.setItem(key!, flow!), [
+      `__convexAuthProvider_oauth_flow_${stub.url.replace(/[^a-z0-9]/gi, '')}`,
+      JSON.stringify({ providerName: 'github', state: 'state-1', completeSignIn: 'auth:completeSignInWithGithub' }),
+    ])
+
+    await page.goto(url(`${path}?redirect=/live&convexAuthCode=code-1`))
+    await page.waitForURL(url('/live'))
+    await page.locator('[data-test="flow"]', { hasText: 'none' }).waitFor()
   })
 })

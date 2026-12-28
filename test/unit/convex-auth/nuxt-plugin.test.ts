@@ -2,7 +2,7 @@
 import { AuthClient } from '@convex-dev/auth/browser'
 import { getFunctionName, makeFunctionReference } from 'convex/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createApp, hasInjectionContext, inject } from 'vue'
+import { createApp, effectScope, hasInjectionContext, inject, nextTick, ref } from 'vue'
 import { silentConnectLogger } from '../../helpers/silent-logger'
 
 // The cookie-session plugin, driven with a stubbed `#app` (the pattern from
@@ -53,6 +53,7 @@ vi.mock('../../../src/runtime/convex-auth/vue/client', async (importOriginal) =>
 })
 
 const { useAuthSignInApi } = await import('../../../src/runtime/convex-auth/vue/client')
+const { useSessionWatcher: watchSession } = await vi.importActual<typeof import('../../../src/runtime/convex-auth/vue/client')>('../../../src/runtime/convex-auth/vue/client')
 const { useAuthActions, useAuthToken } = await import('../../../src/runtime/convex-auth/vue/index')
 const { ConvexAuthStateKey, useConvexAuth } = await import('../../../src/runtime/vue/auth/index')
 const { ConvexClientKey, ConvexVueClient } = await import('../../../src/runtime/vue/client')
@@ -229,6 +230,43 @@ describe('convex-auth cookie-session plugin', () => {
     await vi.waitFor(() => expect(asked.at(-1)).toBe('signout'))
     answers[2]!({ tokens: null })
     await signedOut
+  })
+
+  // PARITY: F-20
+  // The app's query turns the session away, but the session still refreshes.
+  // Another tab signs in at the same time, and its cookies must survive.
+  it('ends a session the server turned away before another tab can sign in', async () => {
+    let cookie: string | null = 'session-1'
+    const asked: string[] = []
+    let signedIn!: Promise<unknown>
+    vi.stubGlobal('fetch', vi.fn(async (address: string) => {
+      const route = address.replace('/api/_convex/auth/', '').split('?')[0]!
+      asked.push(`${route}:${cookie}`)
+      if (route === 'refresh') signedIn = use(() => useAuthSignInApi()).mutation(signIn, {} as never)
+      await new Promise(resolve => setTimeout(resolve, 5))
+      if (route === 'signin') cookie = 'session-2'
+      if (route === 'signout') cookie = null
+      return new Response(JSON.stringify(route === 'signin' ? { status: 'success', value: null } : { tokens: route === 'refresh' ? { accessToken: TOKEN } : null }))
+    }))
+    const signIn = makeFunctionReference<'mutation'>('auth:signInWithUsernamePassword') as never
+    const { use, call } = run({ token: TOKEN })
+    call('app:suspense:resolve')
+    const token = use(() => useAuthToken())
+    await vi.waitFor(() => expect(token.value).toBe(TOKEN))
+
+    const [authClient, reference] = useSessionWatcher.mock.calls[0]!
+    const accepted = ref(false)
+    const scope = effectScope()
+    const convex = { watchQuery: () => ({ localQueryResult: () => false, onUpdate: () => () => {}, journal: () => undefined }) }
+    scope.run(() => watchSession(authClient, reference, { isAuthenticated: accepted } as never, convex as never))
+    accepted.value = true
+    await nextTick()
+    await vi.waitFor(() => expect(token.value).toBeNull())
+    await signedIn
+
+    expect(asked).toEqual(['refresh:session-1', 'signout:session-1', 'signin:null'])
+    expect(cookie).toBe('session-2')
+    scope.stop()
   })
 
   // The route keeps the callback params after a bare `history.replaceState`.

@@ -377,6 +377,27 @@ describe('useAsyncQuery after its args move on', () => {
     await client.close()
   })
 
+  // Nothing reads the result in between, and the live query has not answered.
+  it('does not bring back a page\'s value for args that change and change back at once', async () => {
+    const client = testClient()
+    const args = ref<{ arg: string } | 'skip'>({ arg: 'a' })
+    const key = 'async-query:moved-back-at-once'
+    const { mounted, result } = await mountAsyncQuery(client, () => {
+      // What the server read, as the paginated tests hydrate it.
+      useNuxtApp().static.data[key] = { value: { x: 1 } }
+      return useAsyncQuery(queryRef, args, { key })
+    })
+    expect(result.data.value).toStrictEqual({ x: 1 })
+
+    args.value = 'skip'
+    args.value = { arg: 'a' }
+    expect(result.data.value).toBeUndefined()
+    expect(result.status.value).toBe('pending')
+
+    mounted.unmount()
+    await client.close()
+  })
+
   it('keeps it with live: false, until refresh', async () => {
     const client = testClient()
     seed(client, { arg: 'a' }, { x: 1 })

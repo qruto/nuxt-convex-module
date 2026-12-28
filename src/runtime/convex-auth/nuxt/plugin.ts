@@ -36,7 +36,7 @@ import { ConvexAuthStateKey, createScopedConvexAuthState, type ConvexAuthState }
 import { ConvexClientKey } from '../../vue/client'
 import type { AuthSignInApi } from '../upstream/browser/ambientSignInClient'
 import { oauth } from '../upstream/methods/oauth/client'
-import { provideAuth, useSessionWatcher } from '../vue/client'
+import { isEndedSession, provideAuth, useSessionWatcher } from '../vue/client'
 import { afterDeferredRoute, routerReplaceUrl } from '../vue/router'
 import { CONVEX_AUTH_ROUTE } from './route'
 import type { ConvexAuthNuxtContext } from './server'
@@ -154,7 +154,15 @@ export default defineNuxtPlugin({
       mode: 'ssr',
       authApi: {
         // The refresh token is read from the httpOnly cookie when it reaches the SSR host.
-        refreshSession: async () => (await inTurn(() => postAuth(`${authRoute}/refresh`))).tokens,
+        refreshSession: () => inTurn(async () => {
+          const { tokens } = await postAuth(`${authRoute}/refresh`)
+          // PARITY: F-20
+          // In the same turn: the sign-out ends the session in the cookie, and
+          // another tab's sign-in may be next.
+          if (tokens === null || !isEndedSession(authClient, tokens.accessToken)) return tokens
+          await postAuth(`${authRoute}/signout`)
+          return null
+        }),
         signOut: async () => {
           await inTurn(() => postAuth(`${authRoute}/signout`))
         },

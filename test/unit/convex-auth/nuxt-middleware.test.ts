@@ -25,7 +25,7 @@ vi.mock('../../../src/runtime/convex-auth/vue/client', () => ({ useAuth }))
 const middleware = (await import('../../../src/runtime/convex-auth/nuxt/middleware')).default as unknown as
   (to: { path: string, fullPath: string }, from?: { path: string }) => Promise<unknown>
 const guest = (await import('../../../src/runtime/convex-auth/nuxt/guest-middleware')).default as unknown as
-  (to: { path: string, fullPath: string, query: Record<string, unknown> }) => Promise<unknown>
+  (to: { path: string, fullPath: string, query: Record<string, unknown> }, from?: { path: string }) => Promise<unknown>
 
 const route = (path: string) => ({ path: path.split('?')[0]!, fullPath: path })
 const login = (redirect: string) => ({ redirectedTo: { path: '/login', query: { redirect } } })
@@ -33,10 +33,10 @@ const login = (redirect: string) => ({ redirectedTo: { path: '/login', query: { 
 function app({ hydrating = false, serverRendered = false } = {}) {
   useNuxtApp.mockReturnValue({ isHydrating: hydrating, payload: { serverRendered }, runWithContext: (fn: () => unknown) => fn() })
 }
-function auth(state: { isLoading: boolean, isAuthenticated: boolean }) {
+function auth(state: { isLoading: boolean, isAuthenticated: boolean, hasStarted?: boolean }) {
   const isLoading = ref(state.isLoading)
   const isAuthenticated = ref(state.isAuthenticated)
-  useAuth.mockReturnValue({ isLoading: () => isLoading.value, isAuthenticated: () => isAuthenticated.value })
+  useAuth.mockReturnValue({ isLoading: () => isLoading.value, hasStarted: () => state.hasStarted ?? true, isAuthenticated: () => isAuthenticated.value })
   return { isLoading, isAuthenticated }
 }
 
@@ -76,9 +76,9 @@ describe('convex-auth route middleware, in the browser', () => {
 
   // Nuxt gives a prerendered page its query back with a navigation, and the
   // session starts to load after it.
-  it('does not wait on a page the server rendered, only when leaving it', async () => {
+  it('does not wait for a session that starts to load after the navigation, only when leaving the page', async () => {
     app({ serverRendered: true })
-    const state = auth({ isLoading: true, isAuthenticated: false })
+    const state = auth({ isLoading: true, isAuthenticated: false, hasStarted: false })
     expect(await middleware(route('/login?tab=2'), route('/login'))).toBeUndefined()
 
     const leaving = middleware(route('/dashboard'), route('/login'))
@@ -144,6 +144,18 @@ describe('convex-auth-guest route middleware, in the browser', () => {
     state.isAuthenticated.value = true
     state.isLoading.value = false
     expect(await result).toEqual({ redirectedTo: '/' })
+  })
+
+  // An OAuth sign-in returns to the login page, and takes its code out of the
+  // URL with a navigation to the same page.
+  it('waits for a sign-in that finishes on the page', async () => {
+    app({ serverRendered: true })
+    const state = auth({ isLoading: true, isAuthenticated: false })
+    const result = guest(page('/login', { redirect: '/dashboard' }), page('/login'))
+    await nextTick()
+    state.isAuthenticated.value = true
+    state.isLoading.value = false
+    expect(await result).toEqual({ redirectedTo: '/dashboard' })
   })
 
   it('leaves the page the server rendered to the server\'s answer', async () => {

@@ -25,6 +25,7 @@ import { oauth } from '../upstream/methods/oauth/client'
 import {
   ConvexAuthActionsKey,
   ConvexAuthTokenKey,
+  isEndedSession,
   provideAuth,
   useSessionWatcher,
   type ConvexAuthActionsContextType,
@@ -150,7 +151,13 @@ export function provideConvexAuth(options: ConvexAuthProviderOptions): ConvexAut
         const { storage: tokens } = authClient as unknown as { storage: { get: (key: string) => Promise<string | null> | string | null } }
         const stored = () => tokens.get(REFRESH_TOKEN_STORAGE_KEY)
         const wasStored = (await stored()) === refreshToken
-        const result = await httpClient.mutation(api.refreshSession, { refreshToken })
+        let result = await httpClient.mutation(api.refreshSession, { refreshToken })
+        // PARITY: F-20
+        if (result.kind === 'rotated' && isEndedSession(authClient, result.tokens.accessToken)) {
+          // As in the client's `signOut`, a failure usually means it is gone already.
+          await httpClient.mutation(api.signOut, { refreshToken: result.tokens.refreshToken }).catch(() => {})
+          result = { kind: 'noSession' }
+        }
         const current = await stored()
         if (!wasStored || current === refreshToken) return result
         const accessToken = await tokens.get(JWT_STORAGE_KEY)

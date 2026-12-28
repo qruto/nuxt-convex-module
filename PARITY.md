@@ -1004,7 +1004,8 @@ so none can be "restored" by syncing.
   [`convex-auth/nuxt/guest-middleware.ts`](./src/runtime/convex-auth/nuxt/guest-middleware.ts),
   `convex-auth-guest`, its opposite
 - **Pinned by** · `test/unit/auth-redirect.test.ts`, `test/unit/auth/nuxt/middleware.test.ts`,
-  `test/unit/convex-auth/nuxt-middleware.test.ts`, `test/unit-server/convex-auth-middleware.test.ts`
+  `test/unit/convex-auth/nuxt-middleware.test.ts`, `test/unit-server/convex-auth-middleware.test.ts`,
+  `test/e2e/convex-auth-session.test.ts`
 - **On sync** · keep both, and keep the docs pointing login pages at `resolveAuthRedirect`
   rather than `route.query.redirect`
 - **Why** · upstream ships no route middleware, so the convention is the port's — and so is the
@@ -1019,7 +1020,8 @@ so none can be "restored" by syncing.
   reports signed out between a sign-in and the connection accepting the token. It leaves the
   page the server rendered to the server's answer: the session is not loaded until that page has hydrated (N-17), so
   waiting for it there would never end. The same holds for the navigation that gives a prerendered page
-  its query back. This is where upstream's proxy handler went (X-07):
+  its query back, which comes before the session starts to load. Any later one waits, so an OAuth sign-in
+  that returns to a guests-only page goes on to its `?redirect=`. This is where upstream's proxy handler went (X-07):
   `convex-auth-guest` sends a signed-in visitor to the page's `?redirect=`, through
   `resolveAuthRedirect`, or to `/`.
 
@@ -1474,8 +1476,8 @@ and its marker.
 
 - **Kind** · a race between two sessions
 - **Upstream** · `@convex-dev/auth@2.1.0` `react/client.tsx` — `SessionWatcher`; `methods/email-password/react.tsx` — `useCompletePasswordRecovery`
-- **Port** · [`convex-auth/vue/client.ts`](./src/runtime/convex-auth/vue/client.ts) — `useSessionWatcher`; [`convex-auth/vue/methods/email-password.ts`](./src/runtime/convex-auth/vue/methods/email-password.ts)
-- **Pinned by** · `test/plain-vue/convex-auth.test.ts` — "keeps a new session stored just before the old one is reported gone", "keeps a new session another tab stored", "signs out of a session the server turns away but still refreshes"; `test/plain-vue/convex-auth-email-password.test.ts` — "a signed-in visitor reads as loading until the new session is stored"
+- **Port** · [`convex-auth/vue/client.ts`](./src/runtime/convex-auth/vue/client.ts) — `useSessionWatcher`, `isEndedSession`; [`convex-auth/vue/index.ts`](./src/runtime/convex-auth/vue/index.ts) and [`convex-auth/nuxt/plugin.ts`](./src/runtime/convex-auth/nuxt/plugin.ts) — `refreshSession`; [`convex-auth/vue/methods/email-password.ts`](./src/runtime/convex-auth/vue/methods/email-password.ts)
+- **Pinned by** · `test/plain-vue/convex-auth.test.ts` — "keeps a new session stored just before the old one is reported gone", "keeps a new session another tab stored", "signs out a session the server turned away but still refreshes", "keeps one another tab stores meanwhile"; `test/unit/convex-auth/nuxt-plugin.test.ts` — "ends a session the server turned away before another tab can sign in"; `test/plain-vue/convex-auth-email-password.test.ts` — "a signed-in visitor reads as loading until the new session is stored"
 - **Reported** · not yet
 - **On sync** · drop the entry once upstream ties the sign-out to the session it watched
 - **Why** · recovery revokes the visitor's other sessions and creates a new one. The watcher signs out
@@ -1483,8 +1485,10 @@ and its marker.
   one. The port signs out only the session it watched, and recovery runs as a pending sign-in, which
   the watcher does not watch. Another open tab can hear of the revocation before the new session
   reaches it, and `signOut` clears the storage after its request returns, whatever is there by then. So
-  the watcher refreshes first: a refresh takes turns with the other tabs, clears a revoked session and
-  picks up a new one. It signs out only of a session that still refreshes.
+  the watcher refreshes instead: a refresh takes turns with the other tabs, clears a revoked session and
+  picks up a new one. The app's `isAuthenticated` can also turn away a session that still refreshes. The
+  refresh signs that one out itself, in the same turn, so no other tab signs in between the two. The
+  watcher calls `signOut` only when it cannot refresh, as when offline.
 
 #### F-21 — a refresh does not overwrite a newer session
 

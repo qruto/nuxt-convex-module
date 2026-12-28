@@ -8,6 +8,7 @@ export default defineNuxtConfig({
     '/prerendered': { prerender: true },
     // The login page of the docs: guests only, and OAuth comes back to it.
     '/guest': { prerender: true, appMiddleware: 'convex-auth-guest' },
+    '/login': { appMiddleware: 'convex-auth-guest' },
     // Rendered once and served to everyone.
     '/cached': { swr: 60 },
   },

@@ -23,9 +23,8 @@ function whenLoaded(isLoading: () => boolean) {
  * Whether the visitor is signed in, for the two `convex-auth` route
  * middlewares. `undefined` while the browser hydrates a page the server
  * rendered: the server decided for that page, and the session is not loaded
- * until it has hydrated. Nor for a navigation that stays on that page while
- * the session loads: Nuxt restores a prerendered page's query with one, and the
- * session starts to load after it.
+ * until it has hydrated. Nor for the navigation that gives a prerendered page
+ * its query back: the session starts to load after it.
  *
  * @internal
  */
@@ -42,9 +41,9 @@ export async function pageSession(nuxtApp: NuxtApp, to: { path: string }, from: 
 
   // The session's own state, not `useConvexAuth`: right after a sign-in the
   // session exists while the connection has yet to accept its token.
-  const { isLoading, isAuthenticated } = useAuth()
+  const { isLoading, hasStarted, isAuthenticated } = useAuth()
   if (isLoading()) {
-    if (nuxtApp.payload.serverRendered && to.path === from.path) return undefined
+    if (!hasStarted() && to.path === from.path) return undefined
     await whenLoaded(isLoading)
   }
   return isAuthenticated()
