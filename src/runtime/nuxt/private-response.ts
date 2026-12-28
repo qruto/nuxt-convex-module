@@ -75,12 +75,13 @@ function withPrivateCaching(headers: object): Record<string, unknown> {
   return Object.fromEntries(Object.entries(headers).map(([name, value]) => [name, caching.includes(name.toLowerCase()) ? PRIVATE : value]))
 }
 
-/** Replace every caching header set so far. */
+/**
+ * Write every caching header, not only the ones set so far. Nuxt renders an
+ * error page in a request of its own and copies its headers onto the response,
+ * and Netlify adds its header for an `isr` rule to a response without one.
+ */
 function keepPrivate(event: ResponseEvent): void {
-  writeHeader(event, 'cache-control', PRIVATE)
-  for (const name of CACHING_HEADERS) {
-    if (readHeader(event, name) !== undefined) writeHeader(event, name, PRIVATE)
-  }
+  for (const name of CACHING_HEADERS) writeHeader(event, name, PRIVATE)
 }
 
 /**

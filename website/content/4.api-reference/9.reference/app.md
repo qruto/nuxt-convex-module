@@ -290,7 +290,7 @@ resolves to, and the shape to annotate a value passed on from the call site.
 const useConvexAsyncPaginatedQuery: <Query>(query, args, options) => AsyncPaginatedQueryReturn<PaginatedQueryItem<Query>> = useAsyncPaginatedQuery;
 ```
 
-Defined in: [src/runtime/nuxt/composables/use-async-paginated-query.ts:254](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/nuxt/composables/use-async-paginated-query.ts#L254)
+Defined in: [src/runtime/nuxt/composables/use-async-paginated-query.ts:263](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/nuxt/composables/use-async-paginated-query.ts#L263)
 
 A paginated Convex query the Nuxt way: the first page is fetched during SSR
 and hydrated from the payload, then [usePaginatedQuery](/api-reference/reference/client#usepaginatedquery) takes over on
@@ -343,7 +343,7 @@ server page only matters for the first paint.
 const useConvexAsyncQuery: <Query>(query, args?, options) => AsyncQueryReturn<FunctionReturnType<Query>> = useAsyncQuery;
 ```
 
-Defined in: [src/runtime/nuxt/composables/use-async-query.ts:348](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/nuxt/composables/use-async-query.ts#L348)
+Defined in: [src/runtime/nuxt/composables/use-async-query.ts:364](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/nuxt/composables/use-async-query.ts#L364)
 
 Load a Convex query the Nuxt way: fetched on the server during SSR,
 hydrated through the Nuxt payload, then seamlessly upgraded to a live

@@ -23,7 +23,7 @@
  * client to authenticate to Convex with.
  */
 import type { IsAuthenticatedFn } from '@convex-dev/auth'
-import { AuthClient, defaultStorage } from '@convex-dev/auth/browser'
+import { AuthClient, defaultStorage, runWithMutex } from '@convex-dev/auth/browser'
 import type { AuthSessionResponse } from '@convex-dev/auth/ssr'
 import { defineNuxtPlugin, useRequestEvent, useResponseHeader, useRouter, useRuntimeConfig, useState } from '#app'
 import appOptions from '#convex/auth-app'
@@ -36,7 +36,7 @@ import { ConvexAuthStateKey, createScopedConvexAuthState, type ConvexAuthState }
 import { ConvexClientKey } from '../../vue/client'
 import type { AuthSignInApi } from '../upstream/browser/ambientSignInClient'
 import { oauth } from '../upstream/methods/oauth/client'
-import { provideAuth, useSessionWatcher } from '../vue/client'
+import { isEndedSession, provideAuth, useSessionWatcher } from '../vue/client'
 import { afterDeferredRoute, routerReplaceUrl } from '../vue/router'
 import { CONVEX_AUTH_ROUTE } from './route'
 import type { ConvexAuthNuxtContext } from './server'
@@ -65,6 +65,15 @@ async function postAuth(route: string): Promise<AuthSessionResponse> {
     .json()
     .catch(() => ({ tokens: null }))) as AuthSessionResponse
 }
+
+/**
+ * Run a request that answers with session cookies, one at a time across tabs.
+ *
+ * PARITY: F-21
+ * Fixes an upstream bug: the last answer wins, so a refresh of the old session
+ * that returns after a sign-in would put the old cookies back.
+ */
+const inTurn = <T>(request: () => Promise<T>): Promise<T> => runWithMutex('nuxt-convex-module:session-cookies', request)
 
 /** The name of the app's `isAuthenticated` query, from the auth routes; null if they can't say. */
 async function fetchIsAuthenticatedName(authRoute: string): Promise<string | null> {
@@ -138,16 +147,24 @@ export default defineNuxtPlugin({
       return proxy
     }
     const signInApi: AuthSignInApi = {
-      mutation: (fn, args) => withAuth().mutation(fn, args),
-      action: (fn, args) => withAuth().action(fn, args),
+      mutation: (fn, args) => inTurn(() => withAuth().mutation(fn, args)),
+      action: (fn, args) => inTurn(() => withAuth().action(fn, args)),
     }
     authClient = new AuthClient({
       mode: 'ssr',
       authApi: {
         // The refresh token is read from the httpOnly cookie when it reaches the SSR host.
-        refreshSession: async () => (await postAuth(`${authRoute}/refresh`)).tokens,
-        signOut: async () => {
+        refreshSession: () => inTurn(async () => {
+          const { tokens } = await postAuth(`${authRoute}/refresh`)
+          // PARITY: F-20
+          // In the same turn: the sign-out ends the session in the cookie, and
+          // another tab's sign-in may be next.
+          if (tokens === null || !isEndedSession(authClient, tokens.accessToken)) return tokens
           await postAuth(`${authRoute}/signout`)
+          return null
+        }),
+        signOut: async () => {
+          await inTurn(() => postAuth(`${authRoute}/signout`))
         },
       },
       storage: appOptions.storage ?? defaultStorage(),

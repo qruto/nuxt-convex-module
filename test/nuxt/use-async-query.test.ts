@@ -181,8 +181,8 @@ describe('useAsyncQuery', () => {
     expect(result.status.value).toBe('error')
     expect(result.error.value).toBeInstanceOf(Error)
     expect(String(result.error.value)).toContain('live boom')
-    // asyncData still holds the fetched payload, which `data` falls back to.
-    expect(result.data.value).toStrictEqual({ x: 1 })
+    // The first load does not come back: it may be another visitor's by now.
+    expect(result.data.value).toBeUndefined()
 
     mounted.unmount()
     await client.close()
@@ -346,6 +346,53 @@ describe('useAsyncQuery after its args move on', () => {
     await nextTick()
     expect(result.data.value).toBeUndefined()
     expect(result.status.value).toBe('idle')
+
+    mounted.unmount()
+    await client.close()
+  })
+
+  // One visitor signs out and another signs in: the args are the same again.
+  it('does not bring it back for the same args, read in between or not', async () => {
+    const client = testClient()
+    seed(client, { arg: 'a' }, { x: 1 })
+    const args = ref<{ arg: string } | 'skip'>({ arg: 'a' })
+    const { mounted, result } = await mountAsyncQuery(client, () => useAsyncQuery(queryRef, args, { key: 'async-query:moved-back' }))
+    await result
+    expect(result.data.value).toStrictEqual({ x: 1 })
+
+    args.value = 'skip'
+    await nextTick()
+    seed(client, { arg: 'a' }, undefined)
+    args.value = { arg: 'a' }
+    await nextTick()
+    expect(result.data.value).toBeUndefined()
+    expect(result.status.value).toBe('pending')
+
+    seed(client, { arg: 'a' }, { x: 2 })
+    await nextTick()
+    expect(result.data.value).toStrictEqual({ x: 2 })
+    expect(result.status.value).toBe('success')
+
+    mounted.unmount()
+    await client.close()
+  })
+
+  // Nothing reads the result in between, and the live query has not answered.
+  it('does not bring back a page\'s value for args that change and change back at once', async () => {
+    const client = testClient()
+    const args = ref<{ arg: string } | 'skip'>({ arg: 'a' })
+    const key = 'async-query:moved-back-at-once'
+    const { mounted, result } = await mountAsyncQuery(client, () => {
+      // What the server read, as the paginated tests hydrate it.
+      useNuxtApp().static.data[key] = { value: { x: 1 } }
+      return useAsyncQuery(queryRef, args, { key })
+    })
+    expect(result.data.value).toStrictEqual({ x: 1 })
+
+    args.value = 'skip'
+    args.value = { arg: 'a' }
+    expect(result.data.value).toBeUndefined()
+    expect(result.status.value).toBe('pending')
 
     mounted.unmount()
     await client.close()

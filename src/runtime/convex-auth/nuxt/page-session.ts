@@ -23,11 +23,12 @@ function whenLoaded(isLoading: () => boolean) {
  * Whether the visitor is signed in, for the two `convex-auth` route
  * middlewares. `undefined` while the browser hydrates a page the server
  * rendered: the server decided for that page, and the session is not loaded
- * until it has hydrated.
+ * until it has hydrated. Nor for the navigation that gives a prerendered page
+ * its query back: the session starts to load after it.
  *
  * @internal
  */
-export async function pageSession(nuxtApp: NuxtApp): Promise<boolean | undefined> {
+export async function pageSession(nuxtApp: NuxtApp, to: { path: string }, from: { path: string }): Promise<boolean | undefined> {
   if (import.meta.server) {
     // The proxy middleware leaves the check on the request. It asks the
     // deployment, so a forged cookie does not pass. No proxy means no session
@@ -40,7 +41,10 @@ export async function pageSession(nuxtApp: NuxtApp): Promise<boolean | undefined
 
   // The session's own state, not `useConvexAuth`: right after a sign-in the
   // session exists while the connection has yet to accept its token.
-  const { isLoading, isAuthenticated } = useAuth()
-  if (isLoading()) await whenLoaded(isLoading)
+  const { isLoading, hasStarted, isAuthenticated } = useAuth()
+  if (isLoading()) {
+    if (!hasStarted() && to.path === from.path) return undefined
+    await whenLoaded(isLoading)
+  }
   return isAuthenticated()
 }

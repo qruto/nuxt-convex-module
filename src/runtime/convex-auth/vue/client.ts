@@ -62,6 +62,8 @@ export const ConvexAuthTokenKey: InjectionKey<ComputedRef<string | null>> = Symb
 /** The auth state `provideConvexWithAuth` consumes, as {@link provideAuth} returns it. */
 type ConvexAuthInternal = {
   isLoading: () => boolean
+  /** Whether the session has begun to load. A page the server rendered hydrates first. */
+  hasStarted: () => boolean
   isAuthenticated: () => boolean
   fetchAccessToken: AuthTokenFetcher
   authVersion: () => string | undefined
@@ -95,9 +97,9 @@ export function useAuth(): ConvexAuthInternal {
  * result flips to `false`, and the local session is cleared without waiting
  * for the access token to expire.
  *
- * Upon `false`, it triggers a full `signOut`. In addition to clearing client
- * signed-in state, under SSR it clears the cookies holding the dead tokens.
- * On an already-revoked session the Convex `signOut` call is a no-op.
+ * Upon `false`, it ends the session ({@link endSession}). In addition to
+ * clearing client signed-in state, under SSR it clears the cookies holding the
+ * dead tokens.
  *
  * Upstream's `<SessionWatcher>` reads the auth client and the Convex auth
  * state from context, and its `useQuery` reads the Convex client the
@@ -134,10 +136,47 @@ export function useSessionWatcher(
     watch(
       () => hasLiveSession.value === false,
       (revoked) => {
-        if (revoked && sessionOf(authClient.getAccessToken()) === watched) void authClient.signOut()
+        if (revoked && sessionOf(authClient.getAccessToken()) === watched) void endSession(authClient, watched)
       },
     )
   }
+}
+
+/** The session each client was last told is over. */
+const endedSessions = new WeakMap<AuthClient, string | undefined>()
+
+/**
+ * Whether `accessToken` belongs to a session the client was told is over. A
+ * refresh that still gets such a token signs that session out itself.
+ */
+export function isEndedSession(authClient: AuthClient, accessToken: string): boolean {
+  return endedSessions.has(authClient) && sessionOf(accessToken) === endedSessions.get(authClient)
+}
+
+/**
+ * End `session`, and keep one that has replaced it.
+ *
+ * `signOut` ends whatever session it finds and clears what is stored once its
+ * request returns, and by then another tab may have signed in. A refresh takes
+ * turns with the other tabs: it clears a revoked session, picks up a new one,
+ * and signs out one that still refreshes ({@link isEndedSession}).
+ */
+async function endSession(authClient: AuthClient, session: string | undefined): Promise<void> {
+  endedSessions.set(authClient, session)
+  const remains = () => {
+    const token = authClient.getAccessToken()
+    return token !== null && sessionOf(token) === session
+  }
+  const refresh = () => authClient.fetchAccessToken({ forceRefreshToken: true })
+  try {
+    await refresh()
+    // A token that another tab has just refreshed is returned without a refresh.
+    if (remains()) await refresh()
+  }
+  catch {
+    // Offline: only what this browser holds can be cleared.
+  }
+  if (remains()) await authClient.signOut()
 }
 
 /**
@@ -174,12 +213,14 @@ export function provideAuth({
   // server and in the browser alike. `init()` runs after mount, so the first
   // client render matches the server's.
   const state = shallowRef(authClient.getSnapshot())
+  let started = false
 
   if (!import.meta.server) {
     const unsubscribe = authClient.subscribe(() => {
       state.value = authClient.getSnapshot()
     })
     target.onMounted(() => {
+      started = true
       void authClient.init()
     })
     target.onUnmounted(() => {
@@ -192,6 +233,7 @@ export function provideAuth({
 
   const authState = {
     isLoading: () => state.value.isLoading,
+    hasStarted: () => started,
     isAuthenticated: () => state.value.isAuthenticated,
     fetchAccessToken,
     // PARITY: F-19

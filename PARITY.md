@@ -859,15 +859,17 @@ Surface a Vue app expects and `convex/react` has no reason to ship.
   — `useAsyncQuery` / `useConvexAsyncQuery`, returning `{ data, error, status, refresh }`;
   exported from [`nuxt/app.ts`](./src/runtime/nuxt/app.ts) as the `nuxt-convex-module/app` subpath
 - **Pinned by** · `test/nuxt/use-async-query.test.ts` (among them "drops the fetched value of the args
-  before", "keeps it with live: false, until refresh"), `test/nuxt/public-surface.test.ts`,
+  before", "does not bring it back for the same args, read in between or not", "keeps it with live: false, until
+  refresh"), `test/nuxt/public-surface.test.ts`,
   `test/e2e/hydration-recovery.test.ts`
 - **Why** · the Nuxt-idiomatic data layer: `useAsyncData`-style SSR fetch → payload hydration →
   live subscription upgrade. Lives under `runtime/nuxt/` (it imports `#app`) but deliberately
   **not** in the ported `nuxt/index.ts`, which maps file-for-file to `nextjs/index.ts` — hence
   its own `./app` subpath: neither `./client` (plain Vue) nor `./server` (Nitro) can host it.
   The fetched value answers the args it was fetched for: once they change, the live subscription
-  answers alone and the status reads `pending`, or `idle` for `'skip'`. With `live: false` nothing
-  else would answer, so the fetched value stays until `refresh`.
+  answers alone and the status reads `pending`, or `idle` for `'skip'`. Once they have changed, or the
+  live query has had a value, the fetched value never comes back: the same args may by then belong to
+  another visitor. With `live: false` nothing else would answer, so it stays until `refresh`.
 
 ##### A-05 — one import path for every type an annotation needs
 
@@ -1002,7 +1004,8 @@ so none can be "restored" by syncing.
   [`convex-auth/nuxt/guest-middleware.ts`](./src/runtime/convex-auth/nuxt/guest-middleware.ts),
   `convex-auth-guest`, its opposite
 - **Pinned by** · `test/unit/auth-redirect.test.ts`, `test/unit/auth/nuxt/middleware.test.ts`,
-  `test/unit/convex-auth/nuxt-middleware.test.ts`, `test/unit-server/convex-auth-middleware.test.ts`
+  `test/unit/convex-auth/nuxt-middleware.test.ts`, `test/unit-server/convex-auth-middleware.test.ts`,
+  `test/e2e/convex-auth-session.test.ts`
 - **On sync** · keep both, and keep the docs pointing login pages at `resolveAuthRedirect`
   rather than `route.query.redirect`
 - **Why** · upstream ships no route middleware, so the convention is the port's — and so is the
@@ -1016,7 +1019,9 @@ so none can be "restored" by syncing.
   cannot be imported into the page bundle. Its browser half decides by `useAuth`, the session's own state, because `useConvexAuth`
   reports signed out between a sign-in and the connection accepting the token. It leaves the
   page the server rendered to the server's answer: the session is not loaded until that page has hydrated (N-17), so
-  waiting for it there would never end. This is where upstream's proxy handler went (X-07):
+  waiting for it there would never end. The same holds for the navigation that gives a prerendered page
+  its query back, which comes before the session starts to load. Any later one waits, so an OAuth sign-in
+  that returns to a guests-only page goes on to its `?redirect=`. This is where upstream's proxy handler went (X-07):
   `convex-auth-guest` sends a signed-in visitor to the page's `?redirect=`, through
   `resolveAuthRedirect`, or to `/`.
 
@@ -1123,6 +1128,8 @@ exchange to one route is the additive mitigation. Without it, an exchange warns,
   page by path too. Any other response that carries a token or sets a session
   cookie is marked and sent `private, no-store`, after the page and the route rules have set their own caching
   headers. A handler that sends its response itself, such as a proxy or a redirect, is covered through `writeHead`.
+  Every caching header is written, not only the ones already set: Nuxt renders an error page in a request of its
+  own, which no caching rule matches, and Netlify adds its own header for an `isr` rule to a response without one.
 
 #### Tooling
 
@@ -1146,7 +1153,7 @@ exchange to one route is the additive mitigation. Without it, an exchange warns,
   navigation fetches nothing over HTTP — a one-shot page could not be deduplicated against the
   subscription, whose args carry the pagination id. The query error lands in `error` rather than
   being thrown, as in A-04. The server page stays through a `refresh` in the browser and is retired for
-  good once the live query has a page; `loadMore` does nothing until then.
+  good once the live query has a page or the args have changed; `loadMore` does nothing until there is a live page.
 
 ##### A-17 — `<ConvexImage>`
 
@@ -1469,27 +1476,34 @@ and its marker.
 
 - **Kind** · a race between two sessions
 - **Upstream** · `@convex-dev/auth@2.1.0` `react/client.tsx` — `SessionWatcher`; `methods/email-password/react.tsx` — `useCompletePasswordRecovery`
-- **Port** · [`convex-auth/vue/client.ts`](./src/runtime/convex-auth/vue/client.ts) — `useSessionWatcher`; [`convex-auth/vue/methods/email-password.ts`](./src/runtime/convex-auth/vue/methods/email-password.ts)
-- **Pinned by** · `test/plain-vue/convex-auth.test.ts` — "keeps a new session stored just before the old one is reported gone"; `test/plain-vue/convex-auth-email-password.test.ts` — "a signed-in visitor reads as loading until the new session is stored"
+- **Port** · [`convex-auth/vue/client.ts`](./src/runtime/convex-auth/vue/client.ts) — `useSessionWatcher`, `isEndedSession`; [`convex-auth/vue/index.ts`](./src/runtime/convex-auth/vue/index.ts) and [`convex-auth/nuxt/plugin.ts`](./src/runtime/convex-auth/nuxt/plugin.ts) — `refreshSession`; [`convex-auth/vue/methods/email-password.ts`](./src/runtime/convex-auth/vue/methods/email-password.ts)
+- **Pinned by** · `test/plain-vue/convex-auth.test.ts` — "keeps a new session stored just before the old one is reported gone", "keeps a new session another tab stored", "signs out a session the server turned away but still refreshes", "keeps one another tab stores meanwhile"; `test/unit/convex-auth/nuxt-plugin.test.ts` — "ends a session the server turned away before another tab can sign in"; `test/plain-vue/convex-auth-email-password.test.ts` — "a signed-in visitor reads as loading until the new session is stored"
 - **Reported** · not yet
 - **On sync** · drop the entry once upstream ties the sign-out to the session it watched
 - **Why** · recovery revokes the visitor's other sessions and creates a new one. The watcher signs out
   whatever session the client holds when the old one is reported gone, which may already be the new
   one. The port signs out only the session it watched, and recovery runs as a pending sign-in, which
-  the watcher does not watch.
+  the watcher does not watch. Another open tab can hear of the revocation before the new session
+  reaches it, and `signOut` clears the storage after its request returns, whatever is there by then. So
+  the watcher refreshes instead: a refresh takes turns with the other tabs, clears a revoked session and
+  picks up a new one. The app's `isAuthenticated` can also turn away a session that still refreshes. The
+  refresh signs that one out itself, in the same turn, so no other tab signs in between the two. The
+  watcher calls `signOut` only when it cannot refresh, as when offline.
 
 #### F-21 — a refresh does not overwrite a newer session
 
 - **Kind** · a race between a refresh and a sign-in
-- **Upstream** · `@convex-dev/auth@2.1.0` `react/index.tsx` and `browser/sessionManager.ts` — the refresh result is stored without a check
-- **Port** · [`convex-auth/vue/index.ts`](./src/runtime/convex-auth/vue/index.ts) — `refreshSession`
-- **Pinned by** · `test/plain-vue/convex-auth.test.ts` — "a refresh that returns after another sign-in keeps the newer session"
+- **Upstream** · `@convex-dev/auth@2.1.0` `react/index.tsx`, `ssr/nextjs/client.tsx` and `browser/sessionManager.ts` — the refresh result is stored without a check
+- **Port** · [`convex-auth/vue/index.ts`](./src/runtime/convex-auth/vue/index.ts) — `refreshSession`; [`convex-auth/nuxt/plugin.ts`](./src/runtime/convex-auth/nuxt/plugin.ts) — `inTurn`
+- **Pinned by** · `test/plain-vue/convex-auth.test.ts` — "a refresh that returns after another sign-in keeps the newer session"; `test/unit/convex-auth/nuxt-plugin.test.ts` — "refreshes, signs in and signs out one at a time"
 - **Reported** · not yet
 - **On sync** · drop the entry once upstream compares before it stores
 - **Why** · a refresh reads the refresh token, asks the deployment, and stores the answer. A sign-in
   stored meanwhile, here or in another tab, is then overwritten by the old session. The port reads the
   stored token again after the answer and keeps the newer session. Cookie sessions keep the refresh
-  token on the server, out of the browser's reach, so there the race stays until upstream fixes it.
+  token out of the browser's reach, so there is nothing to compare. There the requests that answer with
+  cookies, a refresh, a sign-in and a sign-out, run one at a time across tabs, under a Web Lock. A page
+  load that refreshes on the server is outside that lock: the browser sends it before any script runs.
 
 ---
 

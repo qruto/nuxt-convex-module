@@ -43,8 +43,9 @@ export interface ConvexStub {
  *
  * `httpQueryError` fails the HTTP read with that message and leaves the sync
  * protocol answering: a server render that fails and a browser that recovers.
+ * `mutationValue` is what every mutation over HTTP returns.
  */
-export function startConvexStub(options: { queryValue?: unknown, httpQueryError?: string, sessions?: boolean } = {}): Promise<ConvexStub> {
+export function startConvexStub(options: { queryValue?: unknown, httpQueryError?: string, mutationValue?: unknown, sessions?: boolean } = {}): Promise<ConvexStub> {
   const requests: RecordedRequest[] = []
 
   const server: Server = createServer((req, res) => {
@@ -65,6 +66,12 @@ export function startConvexStub(options: { queryValue?: unknown, httpQueryError?
         res.end(JSON.stringify(options.httpQueryError === undefined
           ? { status: 'success', value: options.queryValue ?? 'stub-value', logLines: [] }
           : { status: 'error', errorMessage: options.httpQueryError, logLines: [] }))
+        return
+      }
+
+      if (req.url === '/api/mutation' && options.mutationValue !== undefined) {
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ status: 'success', value: options.mutationValue, logLines: [] }))
         return
       }
 

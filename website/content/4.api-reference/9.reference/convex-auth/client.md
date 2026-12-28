@@ -41,7 +41,7 @@ without ceremony.
 
 ### ConvexAuthProviderOptions
 
-Defined in: [src/runtime/convex-auth/vue/index.ts:41](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L41)
+Defined in: [src/runtime/convex-auth/vue/index.ts:42](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L42)
 
 Options for [provideConvexAuth](#provideconvexauth) / `<ConvexAuthProvider>`.
 
@@ -49,11 +49,11 @@ Options for [provideConvexAuth](#provideconvexauth) / `<ConvexAuthProvider>`.
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="client"></a> `client?` | [`ConvexVueClient`](/api-reference/reference/client#convexvueclient) | Convex client to authenticate. Defaults to the client `useConvex()` returns. | [src/runtime/convex-auth/vue/index.ts:43](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L43) |
-| <a id="api"></a> `api` | [`ConvexAuthApi`](#convexauthapi) | The app's `refreshSession` and `signOut` mutation references, and its `isAuthenticated` query reference. The provider subscribes to `isAuthenticated`, so a session revoked server-side signs the client out reactively. | [src/runtime/convex-auth/vue/index.ts:49](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L49) |
-| <a id="storage"></a> `storage?` | [`TokenStorage`](#tokenstorage) | A custom [TokenStorage](#tokenstorage) implementation. If none is supplied, the system defaults to `localStorage` in the browser and in-memory where there is no `localStorage` (SSR). | [src/runtime/convex-auth/vue/index.ts:56](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L56) |
-| <a id="storagenamespace"></a> `storageNamespace?` | `string` | Namespace for storage keys, which determines whether tokens are shared. Non-alphanumeric characters are ignored. Defaults to the deployment URL. | [src/runtime/convex-auth/vue/index.ts:61](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L61) |
-| <a id="ambientsignins"></a> `ambientSignIns?` | `AmbientSignInClient`[] | Advanced. Ambient sign-ins run initialization for sign-in methods that can take action outside of a user activated sign in flow, such as reading an oauth code from a url query param. Setting this replaces the default (`[oauth()]`) entirely rather than adding to it. Pass `[]` to register nothing. Read once when the client is created and not expected to change. | [src/runtime/convex-auth/vue/index.ts:71](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L71) |
+| <a id="client"></a> `client?` | [`ConvexVueClient`](/api-reference/reference/client#convexvueclient) | Convex client to authenticate. Defaults to the client `useConvex()` returns. | [src/runtime/convex-auth/vue/index.ts:44](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L44) |
+| <a id="api"></a> `api` | [`ConvexAuthApi`](#convexauthapi) | The app's `refreshSession` and `signOut` mutation references, and its `isAuthenticated` query reference. The provider subscribes to `isAuthenticated`, so a session revoked server-side signs the client out reactively. | [src/runtime/convex-auth/vue/index.ts:50](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L50) |
+| <a id="storage"></a> `storage?` | [`TokenStorage`](#tokenstorage) | A custom [TokenStorage](#tokenstorage) implementation. If none is supplied, the system defaults to `localStorage` in the browser and in-memory where there is no `localStorage` (SSR). | [src/runtime/convex-auth/vue/index.ts:57](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L57) |
+| <a id="storagenamespace"></a> `storageNamespace?` | `string` | Namespace for storage keys, which determines whether tokens are shared. Non-alphanumeric characters are ignored. Defaults to the deployment URL. | [src/runtime/convex-auth/vue/index.ts:62](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L62) |
+| <a id="ambientsignins"></a> `ambientSignIns?` | `AmbientSignInClient`[] | Advanced. Ambient sign-ins run initialization for sign-in methods that can take action outside of a user activated sign in flow, such as reading an oauth code from a url query param. Setting this replaces the default (`[oauth()]`) entirely rather than adding to it. Pass `[]` to register nothing. Read once when the client is created and not expected to change. | [src/runtime/convex-auth/vue/index.ts:72](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L72) |
 
 ## Type Aliases
 
@@ -121,7 +121,7 @@ The value exposed by [useAuthActions](#useauthactions).
 type ConvexAuthNuxtClientOptions = Pick<ConvexAuthProviderOptions, "storage" | "ambientSignIns">;
 ```
 
-Defined in: [src/runtime/convex-auth/vue/index.ts:96](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L96)
+Defined in: [src/runtime/convex-auth/vue/index.ts:97](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L97)
 
 The client options of Convex Auth's cookie sessions: the default export of
 an optional `app/convex-auth.ts`. They are upstream's `storage` and
@@ -209,7 +209,7 @@ const ConvexAuthProvider: DefineComponent<ExtractPropTypes<{
 }, any>;
 ```
 
-Defined in: [src/runtime/convex-auth/vue/index.ts:205](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L205)
+Defined in: [src/runtime/convex-auth/vue/index.ts:212](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L212)
 
 A wrapper Vue component which enables authentication: the component form of
 [provideConvexAuth](#provideconvexauth), kept as a drop-in parity port of
@@ -223,7 +223,7 @@ A wrapper Vue component which enables authentication: the component form of
 function provideConvexAuth(options): ConvexAuthState;
 ```
 
-Defined in: [src/runtime/convex-auth/vue/index.ts:121](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L121)
+Defined in: [src/runtime/convex-auth/vue/index.ts:122](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L122)
 
 Call this in a top-level component's `setup` to enable authentication: the
 Vue translation of wrapping the app in `@convex-dev/auth/react`'s
@@ -264,7 +264,7 @@ provideConvexAuth({
 function useAuthActions(): ConvexAuthActionsContextType;
 ```
 
-Defined in: [src/runtime/convex-auth/vue/index.ts:253](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L253)
+Defined in: [src/runtime/convex-auth/vue/index.ts:260](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L260)
 
 Access the auth actions:
 
@@ -288,7 +288,7 @@ const { setSession, signOut } = useAuthActions();
 function useAuthToken(): ComputedRef<string | null>;
 ```
 
-Defined in: [src/runtime/convex-auth/vue/index.ts:272](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L272)
+Defined in: [src/runtime/convex-auth/vue/index.ts:279](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L279)
 
 The current access token (a JWT), or null when signed out.
 

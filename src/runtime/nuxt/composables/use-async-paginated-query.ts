@@ -6,7 +6,7 @@
 // subscription and `loadMore`. No `convex/react` counterpart — see PARITY.md.
 
 import { useAsyncData } from '#app'
-import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
+import { computed, toValue, watch, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import type { FunctionReference, PaginationResult } from 'convex/server'
 import { getFunctionName } from 'convex/server'
 import { convexToJson, jsonToConvex } from 'convex/values'
@@ -203,12 +203,21 @@ export function useAsyncPaginatedQuery<Query extends PaginatedQueryReference>(
   })
 
   const initialArgsJson = argsJson(initialArgs)
+  const argsMoved = computed(() => argsJson(toValue(args)) !== initialArgsJson)
   const payloadApplies = computed(() => {
     // Both retiring conditions are reactive reads, so the flag flips inside
-    // the very recompute they trigger and needs no watcher of its own.
-    if (liveHasPage.value || argsJson(toValue(args)) !== initialArgsJson) payloadRetired = true
+    // the very recompute they trigger.
+    if (liveHasPage.value || argsMoved.value) payloadRetired = true
     return !payloadRetired && payloadPage.value !== undefined
   })
+
+  if (live) {
+    // Args that move away and back while nothing reads the results count too:
+    // the same args may then belong to another visitor.
+    watch(argsMoved, () => {
+      payloadRetired = true
+    }, { flush: 'sync' })
+  }
 
   const results = computed<Item[]>(() => {
     if (liveHasPage.value) return liveState.value!.results

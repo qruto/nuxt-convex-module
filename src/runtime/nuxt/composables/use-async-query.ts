@@ -11,7 +11,7 @@
 // user-facing module doc.
 
 import { useAsyncData, useRuntimeConfig, useState } from '#app'
-import { computed, shallowRef, toValue, type ComputedRef, type MaybeRefOrGetter, type ShallowRef } from 'vue'
+import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type ShallowRef } from 'vue'
 import type { FunctionArgs, FunctionReference, FunctionReference_future, FunctionReturnType } from 'convex/server'
 import { getFunctionName, makeFunctionReference } from 'convex/server'
 import { convexToJson, jsonToConvex } from 'convex/values'
@@ -234,11 +234,16 @@ export function useAsyncQuery<Query extends FunctionReference<'query'> | Functio
 
   const initialArgsJson = argsJson(initialArgs)
   const skipped = computed(() => toValue(args) === 'skip')
+  // Set for good once the live query has a value or the args have moved on.
+  // The same args may then belong to another visitor, after a sign-out and a
+  // sign-in, and must not bring the first load back.
+  const fetchRetired = shallowRef(false)
   // Whether the one-shot fetch still answers the current args. Without a live
   // subscription nothing else will, so there it stands until `refresh`.
   const fetchApplies = computed(() => {
     if (skipped.value) return false
     if (import.meta.server || !live || !client) return true
+    if (fetchRetired.value) return false
     const entry = asyncData.data.value
     return argsJson(toValue(args)) === ((entry && fetchedArgs.get(entry)) ?? initialArgsJson)
   })
@@ -276,6 +281,17 @@ export function useAsyncQuery<Query extends FunctionReference<'query'> | Functio
     const result = liveResults.value['query']
     return result instanceof Error ? result : null
   })
+
+  if (!import.meta.server && live && client) {
+    watch(
+      () => liveValue.value !== undefined || argsJson(toValue(args)) !== initialArgsJson,
+      (moved) => {
+        if (moved) fetchRetired.value = true
+      },
+      // `sync`: args that change and change back before a flush still count.
+      { immediate: true, flush: 'sync' },
+    )
+  }
 
   const data = computed<FunctionReturnType<Query> | undefined>(() =>
     liveValue.value !== undefined ? liveValue.value : payloadValue.value,
