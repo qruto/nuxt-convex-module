@@ -156,6 +156,22 @@ describe('useBetterAuth (Better Auth + Convex)', () => {
     expect([isAuthenticated.value, isLoading.value]).toEqual([false, false])
   })
 
+  it.each([
+    { answer: 'answers', state: { data: { session: { id: 'session-1' } }, isPending: false }, settled: true },
+    { answer: 'fails', state: { data: null, isPending: false, error: { status: 503 } }, settled: false },
+  ])('a guarded route waits while the session request is under way, until it $answer', async ({ state, settled }) => {
+    const { useBetterAuth, clientSessionSettled } = await loadUseAuth()
+    useBetterAuth('server-token')
+    const decided = vi.fn()
+    const waiting = clientSessionSettled().then(decided)
+    await new Promise(resolve => setTimeout(resolve))
+    expect(decided).not.toHaveBeenCalled()
+
+    sessionRef.value = state
+    await waiting
+    expect(decided).toHaveBeenCalledExactlyOnceWith(settled)
+  })
+
   // PARITY: D-18
   it('asks for the session again before a guarded route decides on a signed-out answer', async () => {
     const { useBetterAuth, clientSessionSettled } = await loadUseAuth()

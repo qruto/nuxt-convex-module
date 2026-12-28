@@ -22,6 +22,10 @@ extend-exclude = [
   ".fallow/",
 ]
 
+[default]
+# A list of two-letter country codes, `BA` and `FO` among them.
+extend-ignore-re = ["(?:[A-Z]{2} ){10,}"]
+
 [default.extend-words]
 # `mis-subscribe`, `mis-subscribing` — a hyphenated prefix, not a truncated
 # "miss". Used deliberately in the parity notes and the client's guard comments.

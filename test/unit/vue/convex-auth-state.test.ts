@@ -204,9 +204,11 @@ describe('createScopedConvexAuthState', () => {
 
 // PARITY: D-15
 it.each([
-  { ends: 'first', stays: 'second' },
-  { ends: 'second', stays: 'first' },
-])('one auth state ending on a client registers the other one again ($ends ends)', async ({ ends, stays }) => {
+  { ends: ['first'], stays: ['second'] },
+  { ends: ['second'], stays: ['first'] },
+  { ends: ['first', 'second'], stays: [] },
+  { ends: ['second', 'first'], stays: [] },
+])('auth states ending on a client leave it to the one that stays ($ends end)', async ({ ends, stays }) => {
   const order: string[] = []
   const client = {
     setAuth: vi.fn((fetchToken: () => Promise<string>) => void fetchToken().then(name => order.push(name))),
@@ -218,11 +220,11 @@ it.each([
   })
   const states: Record<string, ReturnType<typeof make>> = { first: make('first'), second: make('second') }
   await nextTick()
-  states[ends]!.scope.stop()
+  ends.forEach(name => states[name]!.scope.stop())
   await nextTick()
   await nextTick()
   await nextTick()
-  expect(order).toEqual(['first', 'second', 'clear', stays])
-  states[stays]!.scope.stop()
+  expect(order).toEqual(['first', 'second', 'clear', ...stays])
+  stays.forEach(name => states[name]!.scope.stop())
   await nextTick()
 })

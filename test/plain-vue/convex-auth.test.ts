@@ -520,7 +520,10 @@ describe('provideConvexAuth ambient sign-ins', () => {
   })
 
   // PARITY: F-21
-  it('a refresh that returns after another sign-in keeps the newer session', async () => {
+  it.each([
+    { meanwhile: 'another sign-in keeps the newer session', access: 'access-2', refresh: 'refresh-2' },
+    { meanwhile: 'a sign-out stays signed out', access: null, refresh: null },
+  ])('a refresh that returns after $meanwhile', async ({ access, refresh }) => {
     const storage = new InMemoryStorage()
     storage.setItem(`${JWT_STORAGE_KEY}_${SUFFIX}`, 'access-1')
     storage.setItem(`${REFRESH_TOKEN_STORAGE_KEY}_${SUFFIX}`, 'refresh-1')
@@ -540,12 +543,14 @@ describe('provideConvexAuth ambient sign-ins', () => {
     vi.stubGlobal('navigator', { onLine: true })
     const refreshed = fetchToken({ forceRefreshToken: true })
     await flushPromises()
-    storage.setItem(`${JWT_STORAGE_KEY}_${SUFFIX}`, 'access-2')
-    storage.setItem(`${REFRESH_TOKEN_STORAGE_KEY}_${SUFFIX}`, 'refresh-2')
+    for (const [key, value] of [[JWT_STORAGE_KEY, access], [REFRESH_TOKEN_STORAGE_KEY, refresh]] as const) {
+      if (value) storage.setItem(`${key}_${SUFFIX}`, value)
+      else storage.removeItem(`${key}_${SUFFIX}`)
+    }
     answer({ kind: 'rotated', tokens: { ...bundle(1), accessToken: 'access-1b', refreshToken: 'refresh-1b' } })
 
-    await expect(refreshed).resolves.toBe('access-2')
-    expect(storage.getItem(`${REFRESH_TOKEN_STORAGE_KEY}_${SUFFIX}`)).toBe('refresh-2')
+    await expect(refreshed).resolves.toBe(access)
+    expect(storage.getItem(`${REFRESH_TOKEN_STORAGE_KEY}_${SUFFIX}`)).toBe(refresh)
   })
 
   // PARITY: D-23

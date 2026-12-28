@@ -129,6 +129,29 @@ describe('useAsyncPaginatedQuery', () => {
     await client.close()
   })
 
+  it('loadMore asks for the page after the live one', async () => {
+    const client = testClient()
+    const watchQuery = vi.spyOn(client, 'watchQuery')
+    const key = 'async-paginated:load-more'
+    const { mounted, result } = await mount(
+      client,
+      () => useAsyncPaginatedQuery(queryRef, {}, { initialNumItems: 1, key }),
+      { key, page: [{ _id: '1', body: 'from the server' }], isDone: false },
+    )
+    await result
+    seedPage(client, subscribedArgs(watchQuery), [{ _id: '1', body: 'live' }], false)
+    await nextTick()
+    expect(result.status.value).toBe('CanLoadMore')
+
+    result.loadMore(3)
+    await nextTick()
+    expect(result.status.value).toBe('LoadingMore')
+    expect(watchQuery.mock.calls.at(-1)![1]).toMatchObject({ paginationOpts: { numItems: 3, cursor: 'next' } })
+
+    mounted.unmount()
+    await client.close()
+  })
+
   it('reports an exhausted server page and no rows while nothing has loaded', async () => {
     const client = testClient()
     const key = 'async-paginated:exhausted'
