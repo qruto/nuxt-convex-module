@@ -194,6 +194,32 @@ describe('the Better Auth client, loaded on first use', () => {
     expect(errors.filter(error => !error.includes('Invalid start version'))).toEqual([])
   })
 
+  // Better Auth asks for the session again a moment after a sign-in, so a
+  // navigation right behind one finds the old, signed-out answer.
+  it('opens a guarded page straight after a sign-in', async () => {
+    const { page } = await open()
+    await page.goto(url('/login'), { waitUntil: 'hydration' })
+    await page.locator('[data-test="auth"]', { hasText: 'signed-out' }).waitFor()
+
+    await page.getByRole('button', { name: 'Open the dashboard' }).click()
+
+    await page.getByRole('heading', { name: 'Dashboard' }).waitFor()
+    expect(new URL(page.url()).pathname).toBe('/dashboard')
+  })
+
+  // PARITY: A-13
+  it('keeps a one-time token out of the URL the router writes back', async () => {
+    const { page } = await open()
+    await page.goto(url('/login?ott=secret&tab=2'), { waitUntil: 'hydration' })
+    expect(page.url()).toBe(url('/login?tab=2'))
+
+    await page.evaluate(() => (window as { useNuxtApp?: () => { $router: { push: (to: string) => unknown } } }).useNuxtApp!().$router.push('/account'))
+    await page.waitForURL(url('/account'))
+    await page.goBack()
+    await page.waitForURL(/\/login/)
+    expect(page.url()).toBe(url('/login?tab=2'))
+  })
+
   // Nuxt folds `swr`/`isr`/`cache` into `payload` in the rules `#app` sees;
   // the server plugin reads Nitro's own, so a render served to everyone never
   // tells a browser there is no session.

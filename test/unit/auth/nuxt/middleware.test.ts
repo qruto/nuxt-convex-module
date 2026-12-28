@@ -11,7 +11,6 @@ const {
   mockUseAuth,
   mockLoadAuthClient,
   mockClientSessionSettled,
-  mockLoadedAuthClient,
 } = vi.hoisted(() => ({
   mockNavigateTo: vi.fn((to: unknown) => ({ redirectedTo: to })),
   mockUseRequestEvent: vi.fn(),
@@ -20,8 +19,7 @@ const {
   mockIsAuthenticated: vi.fn(),
   mockUseAuth: vi.fn(),
   mockLoadAuthClient: vi.fn(async () => ({})),
-  mockClientSessionSettled: vi.fn(async () => {}),
-  mockLoadedAuthClient: vi.fn((): unknown => ({})),
+  mockClientSessionSettled: vi.fn(async () => true),
 }))
 
 vi.mock('#app', () => ({
@@ -39,7 +37,6 @@ vi.mock('../../../../src/runtime/better-auth/vue/use-better-auth', () => ({
 
 vi.mock('../../../../src/runtime/better-auth/vue/auth-client-loader', () => ({
   loadAuthClient: mockLoadAuthClient,
-  loadedAuthClient: mockLoadedAuthClient,
 }))
 
 vi.mock('../../../../src/runtime/better-auth/nuxt/server', () => ({
@@ -173,7 +170,7 @@ describe('auth route middleware', () => {
     // server saw no cookie) may be stale: a sign-in in another tab or through
     // a static import. The guard waits for the client's own answer.
     it('lets a visitor the server\'s token covers through when the client cannot load', async () => {
-      mockLoadedAuthClient.mockReturnValueOnce(undefined)
+      mockClientSessionSettled.mockResolvedValueOnce(false)
       mockUseAuth.mockReturnValue({ session: ref({ isPending: true, data: null }), isAuthenticated: ref(true) })
       const { middleware } = await loadMiddleware()
 
@@ -182,7 +179,7 @@ describe('auth route middleware', () => {
     })
 
     it('sends a visitor nothing covers to sign in when the client cannot load', async () => {
-      mockLoadedAuthClient.mockReturnValueOnce(undefined)
+      mockClientSessionSettled.mockResolvedValueOnce(false)
       mockUseAuth.mockReturnValue({ session: ref({ isPending: false, data: null }), isAuthenticated: ref(false) })
       const { middleware } = await loadMiddleware()
 
@@ -195,10 +192,10 @@ describe('auth route middleware', () => {
       const session = ref<{ isPending: boolean, data: { user: string } | null }>({ isPending: false, data: null })
       mockUseAuth.mockReturnValue({ session })
       let answer!: () => void
-      mockClientSessionSettled.mockImplementationOnce(() => new Promise<void>((resolve) => {
+      mockClientSessionSettled.mockImplementationOnce(() => new Promise<boolean>((resolve) => {
         answer = () => {
           session.value = { isPending: false, data: { user: 'u1' } }
-          resolve()
+          resolve(true)
         }
       }))
       const { middleware } = await loadMiddleware()

@@ -384,6 +384,23 @@ describe('the paginated query, case by case', () => {
     expect(firstPages()).toBeGreaterThan(before)
   })
 
+  // PARITY: F-14
+  it('a first page with an invalid cursor is asked for as a new pagination, once', async () => {
+    const ids: unknown[] = []
+    const { client, logger } = scriptedClient((_name, opts) => {
+      const { id } = opts as { id?: number }
+      ids.push(id)
+      return id === 0 ? new Error('InvalidCursor: the data changed') : page([0, 1])
+    })
+    const { result } = mountUnder(client, () => useCachedPaginatedQuery(listQuery, {}, { initialNumItems: 2 }))
+    await flushPromises()
+    void result.current.results.value
+    await flushPromises()
+    expect(result.current.results.value).toEqual([0, 1])
+    expect(logger.warn).toHaveBeenCalledTimes(1)
+    expect(new Set(ids).size).toBe(2)
+  })
+
   it('reads Exhausted once the last page is done', async () => {
     const { client } = scriptedClient(() => page([0, 1], { isDone: true }))
     const { result } = mountUnder(client, () => usePaginatedQuery(listQuery, {}, { initialNumItems: 2 }))
@@ -425,7 +442,8 @@ describe('the paginated query, case by case', () => {
     args.value = { tag: 'b' }
     await flushPromises()
     void result.current.results.value
-    expect(new Set(calls.slice(before).map(c => JSON.stringify(c.opts)))).toEqual(new Set([JSON.stringify({ numItems: 2, cursor: null })]))
+    expect(calls.length).toBeGreaterThan(before)
+    for (const call of calls.slice(before)) expect(call.opts).toEqual({ numItems: 2, cursor: null })
   })
 })
 

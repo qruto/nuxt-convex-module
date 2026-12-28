@@ -19,8 +19,8 @@ import RailLamp from './RailLamp.vue'
 // word drawn on arrival and kept in localStorage, typed over or shuffled
 // in the deck. A bad entry rings the field and the rail says why; the last
 // good name stays until a new one is accepted. The check is the server's
-// own (shared/reactions.ts). The CITY switch puts the visitor's city — the
-// edge's answer (/api/city), else the browser's time zone — on their lines.
+// own (shared/reactions.ts). The COUNTRY switch puts the visitor's country, the
+// edge's answer (/api/country), on their lines.
 //
 // THE CANVAS this replaced is kept whole: LiveCanvas.vue, convex/canvas.ts
 // and /canvas. To put it back, swap the component and the fence in
@@ -32,7 +32,7 @@ import RailLamp from './RailLamp.vue'
 // The second window has no key to open a third; its rail skips the hint.
 const props = defineProps<{ second?: boolean }>()
 
-interface Row { id: string, at: number, kind: number, name: string, city: string | null }
+interface Row { id: string, at: number, kind: number, name: string, country: string | null }
 
 const RECENT = 8
 const NAME_KEY = 'nc-reaction-name'
@@ -84,23 +84,16 @@ function shuffle() {
 }
 const spun = ref(false)
 
-// ---- the city ----------------------------------------------------------------
-const withCity = ref(false)
-const city = ref<string | null>(null)
-async function resolveCity() {
-  if (city.value) return
-  try {
-    const answer = await $fetch<{ city: string | null }>('/api/city')
-    city.value = answer.city
-  }
-  catch {
-    city.value = null
-  }
-  // No edge here (a local dev server): the time zone's own city will do.
-  city.value ??= (Intl.DateTimeFormat().resolvedOptions().timeZone ?? '').split('/').pop()?.replace(/_/g, ' ') || null
-}
-watch(withCity, (on) => {
-  if (on) void resolveCity()
+// ---- the country ---------------------------------------------------------------
+// The rows carry the code; the name is spelled here. The server and the
+// browser can spell a few of them differently, so those texts may mismatch.
+const COUNTRY_NAMES = new Intl.DisplayNames('en', { type: 'region' })
+const withCountry = ref(false)
+const country = ref<string | null>(null)
+watch(withCountry, async (on) => {
+  if (!on || country.value) return
+  // No edge here (a local dev server), or no answer: the lines go without it.
+  country.value = await $fetch<{ country: string | null }>('/api/country').then(answer => answer.country, () => null)
 })
 
 onMounted(() => {
@@ -124,10 +117,10 @@ const tally = computed<number[]>(() => (online.value ? board.value?.tally ?? KIN
 
 // ---- sending -------------------------------------------------------------------
 const rejection = ref<string | null>(null)
-const sendRemote = useDemoMutation(api.reactions.send, (store, { kind, name, city }) => {
+const sendRemote = useDemoMutation(api.reactions.send, (store, { kind, name, country }) => {
   const current = store.getQuery(api.reactions.board, {})
   if (!current) return
-  const row: Row = { id: `local-${Date.now()}`, at: Date.now(), kind, name, city: city ?? null }
+  const row: Row = { id: `local-${Date.now()}`, at: Date.now(), kind, name, country: country ?? null }
   store.setQuery(api.reactions.board, {}, {
     recent: [row, ...current.recent].slice(0, RECENT),
     tally: current.tally.map((n, i) => (i === kind ? n + 1 : n)),
@@ -137,14 +130,14 @@ const sendRemote = useDemoMutation(api.reactions.send, (store, { kind, name, cit
 async function press(kind: number) {
   if (!name.value) return
   rejection.value = null
-  const sent = withCity.value && city.value ? city.value : undefined
+  const sent = withCountry.value && country.value ? country.value : undefined
   if (!online.value) {
-    localRows.value.unshift({ id: `local-${Date.now()}`, at: Date.now(), kind, name: name.value, city: sent ?? null })
+    localRows.value.unshift({ id: `local-${Date.now()}`, at: Date.now(), kind, name: name.value, country: sent ?? null })
     localTally.value[kind]!++
     return
   }
   try {
-    await sendRemote!({ kind, name: name.value, ...(sent ? { city: sent } : {}) })
+    await sendRemote!({ kind, name: name.value, ...(sent ? { country: sent } : {}) })
   }
   catch (e) {
     rejection.value = demoRejectionReason(e)
@@ -156,6 +149,7 @@ const clock = (at: number) => new Date(at).toLocaleTimeString([], { hour: '2-dig
 // The time is printed once per minute: a burst reads as one moment.
 const ledger = computed(() => recent.value.map((row, i) => ({
   ...row,
+  country: row.country ? COUNTRY_NAMES.of(row.country) ?? '' : '',
   mine: row.name === name.value,
   time: i > 0 && clock(recent.value[i - 1]!.at) === clock(row.at) ? '' : clock(row.at),
 })))
@@ -192,7 +186,7 @@ const line = computed(() => {
          darker than the well in dark). The time is a marking behind a
          standing seam, printed once per minute; then the emoji; then the
          name in the board's display type as the loud thing on the line,
-         the city a mono marking right after it. Lines are parted by the
+         the country a mono marking right after it. Lines are parted by the
          scribe. Newest first; a landing row carries the theme's commit
          flash. -->
     <div
@@ -220,11 +214,14 @@ const line = computed(() => {
             class="e"
             aria-hidden="true"
           >{{ KINDS[row.kind] }}</span>
-          <span class="w">{{ row.name }}<span class="c">{{ row.city ?? '' }}</span></span>
+          <span class="w">{{ row.name }}<span
+            class="c"
+            data-allow-mismatch="text"
+          >{{ row.country }}</span></span>
           <span
             class="sr-only"
             data-allow-mismatch="text"
-          >{{ KINDS[row.kind] }} {{ row.name }}{{ row.city ? `, ${row.city}` : '' }}, {{ clock(row.at) }}</span>
+          >{{ KINDS[row.kind] }} {{ row.name }}{{ row.country ? `, ${row.country}` : '' }}, {{ clock(row.at) }}</span>
         </div>
       </TransitionGroup>
       <p
@@ -237,7 +234,7 @@ const line = computed(() => {
 
     <!-- THE DECK — the four keys with today's figure beside each in the
          emoji's own hue, then the name you send as: the field with the
-         shuffle as a marking inside it, and the city switch. -->
+         shuffle as a marking inside it, and the country switch. -->
     <div class="deck mt-3">
       <div
         class="keys"
@@ -297,11 +294,11 @@ const line = computed(() => {
         </span>
         <label class="switch">
           <input
-            v-model="withCity"
+            v-model="withCountry"
             type="checkbox"
           >
           <i aria-hidden="true" />
-          <span class="stamp concave-text text-dimmed">city</span>
+          <span class="stamp concave-text text-dimmed">country</span>
         </label>
       </div>
     </div>
@@ -511,7 +508,7 @@ const line = computed(() => {
 .shuffle:focus-visible { outline: 2px solid var(--ui-primary); outline-offset: -2px; }
 .shuffle.spin > * { animation: turn 320ms ease-out; }
 @keyframes turn { to { transform: rotate(180deg); } }
-/* THE CITY SWITCH — a cut track, a raised knob; on, the knob is the accent part */
+/* THE COUNTRY SWITCH — a cut track, a raised knob; on, the knob is the accent part */
 .switch {
   display: inline-flex;
   align-items: center;

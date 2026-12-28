@@ -48,6 +48,7 @@ describe('convex-auth cookie-session plugin on the server', () => {
     expect(states.get('convex:auth:isAuthenticated')?.value).toBe('auth:isAuthenticated')
     // The page carries this visitor's token.
     expect(cacheControl.value).toBe('private, no-store')
+    expect(event!.context.convexPrivateResponse).toBe(true)
   })
 
   it('leaves caching alone for a visitor with no session', () => {
@@ -55,6 +56,7 @@ describe('convex-auth cookie-session plugin on the server', () => {
     expect(states.get('convex:initialToken')?.value).toBeNull()
     expect(states.get('convex:auth:isAuthenticated')?.value).toBe('auth:isAuthenticated')
     expect(cacheControl.value).toBeUndefined()
+    expect(event!.context.convexPrivateResponse).toBeUndefined()
   })
 
   it('renders the loading state, as upstream\'s server snapshot does', () => {

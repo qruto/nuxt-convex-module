@@ -1,21 +1,24 @@
 <script setup lang="ts">
 // `::checklist{id="…"}` — a list the reader can tick off and come back to.
 // Ticks live in localStorage under the id; Reset clears them. Items are
-// `:::checklist-item` blocks so their markdown keeps the prose styling.
+// `:::checklist-item{id="…"}` blocks so their markdown keeps the prose
+// styling. A tick is stored by item id, so items can be added, removed and
+// reordered; keep an item's id when its wording changes.
 import { ChecklistKey } from '../../utils/checklist'
 
 const props = defineProps<{ id: string }>()
 
-const STORAGE_PREFIX = 'nc-checklist-'
+// `v2`: ticks used to be stored by position under `nc-checklist-`.
+const STORAGE_PREFIX = 'nc-checklist-v2-'
 const key = `${STORAGE_PREFIX}${props.id}`
 
-const checked = useState<boolean[]>(key, () => [])
-const count = ref(0)
+const checked = useState<Record<string, boolean>>(key, () => ({}))
+const ids = ref<string[]>([])
 
 onMounted(() => {
   try {
     const stored = localStorage.getItem(key)
-    if (stored) checked.value = JSON.parse(stored) as boolean[]
+    if (stored) checked.value = JSON.parse(stored) as Record<string, boolean>
   }
   catch {
     // Private mode or bad JSON — start unticked.
@@ -31,23 +34,21 @@ function persist() {
   }
 }
 
-function register() {
-  return count.value++
+function register(id: string) {
+  ids.value.push(id)
 }
 
-function toggle(index: number, value: boolean) {
-  const next = [...checked.value]
-  next[index] = value
-  checked.value = next
+function toggle(id: string, value: boolean) {
+  checked.value = { ...checked.value, [id]: value }
   persist()
 }
 
 function reset() {
-  checked.value = []
+  checked.value = {}
   persist()
 }
 
-const done = computed(() => checked.value.filter(Boolean).length)
+const done = computed(() => ids.value.filter(id => checked.value[id]).length)
 
 provide(ChecklistKey, { checked, register, toggle })
 </script>
@@ -56,7 +57,7 @@ provide(ChecklistKey, { checked, register, toggle })
   <div class="checklist my-5">
     <div class="mb-3 flex items-center justify-between gap-3">
       <span class="font-mono text-xs font-semibold tracking-[0.06em] text-toned">
-        {{ done }} / {{ count }} done
+        {{ done }} / {{ ids.length }} done
       </span>
       <UButton
         label="Reset"

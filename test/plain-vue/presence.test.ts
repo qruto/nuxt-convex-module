@@ -342,3 +342,17 @@ describe('FacePile', () => {
     expect(alice.find('.tooltip-data').text()).toContain('is typing: true')
   })
 })
+
+// PARITY: F-10
+it('starts on a page without crypto.randomUUID', async () => {
+  vi.stubGlobal('crypto', { getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto) })
+  try {
+    const { wrapper } = mountPresence()
+    await sleep(2 * LATENCY)
+    expect(backend.sessions.size).toBe(1)
+    wrapper.unmount()
+  }
+  finally {
+    vi.unstubAllGlobals()
+  }
+})

@@ -509,7 +509,7 @@ function useStartChangeEmail(api): {
 };
 ```
 
-Defined in: [src/runtime/convex-auth/vue/methods/email-password.ts:756](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/methods/email-password.ts#L756)
+Defined in: [src/runtime/convex-auth/vue/methods/email-password.ts:764](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/methods/email-password.ts#L764)
 
 Client for starting an email change: run the backend's `startChangeEmail`
 mutation and keep the returned secret for [useCompleteChangeEmail](#usecompletechangeemail).
@@ -532,8 +532,8 @@ mutation and keep the returned secret for [useCompleteChangeEmail](#usecompletec
 
 | Name | Type | Defined in |
 | ------ | ------ | ------ |
-| `startChangeEmail()` | (`args`) => `Promise`\<[`StartChangeEmailResult`](#startchangeemailresult)\> | [src/runtime/convex-auth/vue/methods/email-password.ts:759](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/methods/email-password.ts#L759) |
-| `pending` | `Ref`\<`boolean`\> | [src/runtime/convex-auth/vue/methods/email-password.ts:760](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/methods/email-password.ts#L760) |
+| `startChangeEmail()` | (`args`) => `Promise`\<[`StartChangeEmailResult`](#startchangeemailresult)\> | [src/runtime/convex-auth/vue/methods/email-password.ts:767](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/methods/email-password.ts#L767) |
+| `pending` | `Ref`\<`boolean`\> | [src/runtime/convex-auth/vue/methods/email-password.ts:768](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/methods/email-password.ts#L768) |
 
 ***
 
@@ -543,7 +543,7 @@ mutation and keep the returned secret for [useCompleteChangeEmail](#usecompletec
 function useCompleteChangeEmail(api, emailCode): ShallowRef<CompleteChangeEmailState>;
 ```
 
-Defined in: [src/runtime/convex-auth/vue/methods/email-password.ts:801](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/methods/email-password.ts#L801)
+Defined in: [src/runtime/convex-auth/vue/methods/email-password.ts:809](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/methods/email-password.ts#L809)
 
 Client for the landing page of the email-change confirmation link: as soon
 as the page opens, present the code from the link with the secret stored by

@@ -41,7 +41,7 @@ Defined in: [src/runtime/convex-helpers/vue/cache/provider.ts:79](https://github
 const usePaginatedQuery: <Query>(query, args, options) => UsePaginatedQueryReturnType<Query>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/cache/hooks.ts:191](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/cache/hooks.ts#L191)
+Defined in: [src/runtime/convex-helpers/vue/cache/hooks.ts:196](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/cache/hooks.ts#L196)
 
 Load data reactively from a paginated query to a create a growing list,
 utilizing the query cache.
@@ -158,7 +158,7 @@ mirror upstream's `<ConvexQueryCacheProvider>`.
 function useQueries(queries): Readonly<ShallowRef<Record<string, any | undefined | Error>>>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/cache/hooks.ts:46](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/cache/hooks.ts#L46)
+Defined in: [src/runtime/convex-helpers/vue/cache/hooks.ts:47](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/cache/hooks.ts#L47)
 
 Load a variable number of reactive Convex queries, utilizing
 the query cache.
@@ -193,7 +193,7 @@ function useQuery<Query>(query, ...queryArgs): ComputedRef<
 | undefined>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/cache/hooks.ts:110](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/cache/hooks.ts#L110)
+Defined in: [src/runtime/convex-helpers/vue/cache/hooks.ts:115](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/cache/hooks.ts#L115)
 
 Load a reactive query within a Vue component, utilizing the query cache.
 

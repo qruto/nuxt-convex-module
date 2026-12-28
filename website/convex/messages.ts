@@ -21,13 +21,11 @@ const CLEAR_BATCH = 500
 // there is no limiter table, no component, and no extra index. Convex
 // serializes mutations, so the checks are race-free. A scripted client can
 // mint fresh author names at will, so the per-visitor bucket (gate.ts, keyed
-// on the address) and the GLOBAL ceiling are the real defense; the per-name
-// limits are fairness for honest visitors, and some playground demos share a
-// fixed name (`ssr-demo`, blank → `anonymous`), so their wording must read
-// naturally for a shared name.
+// on the address) and the GLOBAL ceiling are the defense. There is no limit
+// per name: some playground demos share a fixed one (`ssr-demo`, blank →
+// `anonymous`), and one visitor could use it up for everyone.
 const WINDOW_MS = 60_000
 const GLOBAL_PER_WINDOW = 20
-const AUTHOR_PER_WINDOW = 6
 const CLEAR_COOLDOWN_MS = 60_000
 
 export const list = query({
@@ -72,12 +70,8 @@ export const send = mutation({
     if (recent.length >= GLOBAL_PER_WINDOW) {
       throw new ConvexError('The table is cooling down — a lot of writes this minute. Try again in a moment.')
     }
-    const sameName = recent.filter(message => message.author === trimmedAuthor)
-    if (sameName.some(message => message.body === trimmedBody)) {
+    if (recent.some(message => message.author === trimmedAuthor && message.body === trimmedBody)) {
       throw new ConvexError('The table already has that exact message from this name within the last minute.')
-    }
-    if (sameName.length >= AUTHOR_PER_WINDOW) {
-      throw new ConvexError('This name is writing fast — a few messages per minute per name keeps the table readable.')
     }
 
     await ctx.db.insert('messages', { author: trimmedAuthor, body: trimmedBody })

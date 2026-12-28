@@ -16,17 +16,21 @@ const dashboardUrl = computed(() => {
   const url = state.info?.url
   if (!url) return null
   try {
-    const deployment = new URL(url).hostname.split('.')[0]
-    return deployment ? `https://dashboard.convex.dev/d/${deployment}` : null
+    // Only a `*.convex.cloud` host names its deployment. A local, self-hosted or
+    // custom-domain URL does not, so it gets no link.
+    const { hostname } = new URL(url)
+    return hostname.endsWith('.convex.cloud') ? `https://dashboard.convex.dev/d/${hostname.split('.')[0]}` : null
   }
   catch {
     return null
   }
 })
 
+// Ticks every second: the client reports nothing new while a request hangs.
+const now = useNow({ scheduler: callback => useIntervalFn(callback, 1000) })
 const oldestInflight = computed(() => {
   const time = conn.value?.timeOfOldestInflightRequest
-  return time ? `${Math.round((Date.now() - time) / 1000)}s ago` : '—'
+  return time ? `${Math.max(0, Math.round((now.value.getTime() - time) / 1000))}s ago` : '—'
 })
 
 const stats = computed(() => [

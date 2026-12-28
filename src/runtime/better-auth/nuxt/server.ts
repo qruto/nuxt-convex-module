@@ -20,6 +20,8 @@ import type { Preloaded } from '../../vue/hydration'
 import { getConvexRuntimeConfig } from '../../nuxt/config'
 import { fetchAction, fetchMutation, fetchQuery, preloadQuery } from '../../nuxt/index'
 import { withoutFunctionName } from '../../nuxt/function-name'
+import { stripTrailingSlashes } from '../../nuxt/strip-trailing-slashes'
+import { isStoredForEveryone } from './shared-render'
 
 const parseConvexSiteUrl = (url: string | undefined) => {
   // Texts mirror upstream verbatim, modulo the sanctioned env-var/framework
@@ -33,7 +35,7 @@ const parseConvexSiteUrl = (url: string | undefined) => {
       + 'or via the `convex.siteUrl` option in nuxt.config.',
     )
   }
-  if (url.endsWith('.convex.cloud')) {
+  if (stripTrailingSlashes(url).endsWith('.convex.cloud')) {
     throw new Error(
       `NUXT_PUBLIC_CONVEX_SITE_URL should be set to your Convex Site URL, which ends in .convex.site.\n`
       + `Currently set to ${url}.`,
@@ -75,6 +77,11 @@ function hopByHopHeaders(headers: Headers): string[] {
 
 const handler = async (request: Request, siteUrl: string) => {
   const requestUrl = new URL(request.url)
+  // Behind a proxy that terminates TLS the socket speaks http, and the scheme
+  // the visitor used is in `x-forwarded-proto`. The Convex side trusts the
+  // result only when it matches one of the app's trusted origins.
+  const visitorProto = request.headers.get('x-forwarded-proto')?.split(',')[0]!.trim()
+  const forwardedProto = visitorProto === 'https' || visitorProto === 'http' ? visitorProto : requestUrl.protocol.replace(/:$/, '')
   // String concatenation like upstream — `new URL(path, base)` would drop a
   // path prefix on a self-hosted site URL.
   const nextUrl = `${siteUrl}${requestUrl.pathname}${requestUrl.search}`
@@ -91,7 +98,7 @@ const handler = async (request: Request, siteUrl: string) => {
   headers.delete('x-forwarded-host')
   headers.delete('x-forwarded-proto')
   headers.set('x-better-auth-forwarded-host', requestUrl.host)
-  headers.set('x-better-auth-forwarded-proto', requestUrl.protocol.replace(/:$/, ''))
+  headers.set('x-better-auth-forwarded-proto', forwardedProto)
 
   const init: RequestInit = {
     headers,
@@ -301,12 +308,18 @@ export function convexBetterAuthNuxt(event: ConvexBetterAuthEvent, opts?: Convex
   // callers, and caching rejections for the request like `React.cache` does);
   // a forced refresh overwrites the shared entry.
   type TokenResult = Awaited<ReturnType<typeof getToken>>
-  const cacheKey = `__nuxtConvexToken:${siteUrl}|${basePath ?? ''}`
+  // A `jwtCache` token is decoded from a cookie and not verified, so it is
+  // kept apart from the tokens the deployment issued.
+  const jwtCacheKey = opts?.jwtCache?.enabled ? `|jwt:${opts.cookiePrefix ?? ''}` : ''
+  const cacheKey = `__nuxtConvexToken:${siteUrl}|${basePath ?? ''}${jwtCacheKey}`
   const tokenCache = event.context as Record<string, Promise<TokenResult> | undefined>
 
   const cachedGetToken = (
     { forceRefresh }: { forceRefresh?: boolean } = {},
   ): Promise<TokenResult> => {
+    // PARITY: A-22
+    // A response stored for every visitor is produced signed out.
+    if (isStoredForEveryone(event)) return Promise.resolve({ isFresh: true, token: undefined })
     const cached = tokenCache[cacheKey]
     if (cached && !forceRefresh) return cached
 
@@ -357,8 +370,13 @@ export function convexBetterAuthNuxt(event: ConvexBetterAuthEvent, opts?: Convex
     },
     handler: nuxtHandler(event, siteUrl),
     isAuthenticated: async () => {
+      // PARITY: F-11
+      // Fixes an upstream bug: with `jwtCache` on, upstream answers from the
+      // cookie alone. Here the deployment is asked for a token before the
+      // answer is yes.
       const token = await cachedGetToken()
-      return !!token.token
+      const decodedOnly = opts?.jwtCache?.enabled && token.token && !token.isFresh
+      return !!(decodedOnly ? await cachedGetToken({ forceRefresh: true }) : token).token
     },
     preloadAuthQuery: async <Query extends FunctionReference<'query'>>(
       query: Query,

@@ -74,3 +74,43 @@ describe('convex-helpers during a server render', () => {
     setInterval.mockRestore()
   })
 })
+
+// PARITY: F-16
+it('gives each server render a session ID of its own where Node has a sessionStorage', async () => {
+  const stored = new Map<string, string>()
+  vi.stubGlobal('sessionStorage', {
+    getItem: (key: string) => stored.get(key) ?? null,
+    setItem: (key: string, value: string) => void stored.set(key, value),
+  })
+  const ids: unknown[] = []
+  const Child = defineComponent({
+    setup() {
+      ids.push(useSessionId()[0].value)
+      return () => null
+    },
+  })
+  const Session = defineComponent({
+    setup() {
+      provideSession()
+      return () => h(Child)
+    },
+  })
+  const client = { watchQuery: vi.fn(), logger: { warn: vi.fn() } } as unknown as ConvexVueClient
+  const render = () => renderToString(createSSRApp(defineComponent({
+    setup() {
+      provide(ConvexClientKey, client)
+      return () => h(Session)
+    },
+  })))
+  try {
+    await render()
+    await render()
+  }
+  finally {
+    vi.unstubAllGlobals()
+  }
+  expect(ids[0]).toEqual(expect.any(String))
+  expect(ids[1]).toEqual(expect.any(String))
+  expect(ids[1]).not.toBe(ids[0])
+  expect(stored.size).toBe(0)
+})

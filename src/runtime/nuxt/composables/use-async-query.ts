@@ -20,6 +20,7 @@ import { useConvex } from '../../vue/client'
 import { useConvexQueries, type RequestForQueries } from '../../vue/composables/use-queries'
 import { CONVEX_INITIAL_TOKEN_KEY } from '../config'
 import { fetchQuery } from '../index'
+import { stripTrailingSlashes } from '../strip-trailing-slashes'
 
 /**
  * Request status of a {@link useAsyncQuery} call — mirrors Nuxt's
@@ -119,6 +120,15 @@ export type AsyncQueryData<T> = Pick<AsyncQueryReturn<T>, 'data' | 'error' | 'st
 // distinguishable from a query legitimately returning `null`.
 type AsyncQueryPayload = { value: ReturnType<typeof convexToJson> } | null
 
+// The args a value fetched in the browser belongs to. One that came with the
+// page has no entry: the server fetched it for the initial args.
+const fetchedArgs = new WeakMap<NonNullable<AsyncQueryPayload>, string>()
+
+/** Stable JSON for a set of query args (or the skip sentinel). */
+function argsJson(args: unknown): string {
+  return args === 'skip' ? '"skip"' : JSON.stringify(convexToJson((args ?? {}) as Value))
+}
+
 /**
  * Load a Convex query the Nuxt way: fetched on the server during SSR,
  * hydrated through the Nuxt payload, then seamlessly upgraded to a live
@@ -207,8 +217,11 @@ export function useAsyncQuery<Query extends FunctionReference<'query'> | Functio
       // One-shot read through the live client — resolved from the local
       // store when the subscription below already has a value, so the
       // `live: true` path never issues a duplicate network request.
+      const json = argsJson(currentArgs)
       const value = await client.query(queryReference, currentArgs as FunctionArgs<Query>)
-      return { value: convexToJson(value as Value) }
+      const entry = { value: convexToJson(value as Value) }
+      fetchedArgs.set(entry, json)
+      return entry
     },
     {
       server,
@@ -219,9 +232,20 @@ export function useAsyncQuery<Query extends FunctionReference<'query'> | Functio
     },
   )
 
+  const initialArgsJson = argsJson(initialArgs)
+  const skipped = computed(() => toValue(args) === 'skip')
+  // Whether the one-shot fetch still answers the current args. Without a live
+  // subscription nothing else will, so there it stands until `refresh`.
+  const fetchApplies = computed(() => {
+    if (skipped.value) return false
+    if (import.meta.server || !live || !client) return true
+    const entry = asyncData.data.value
+    return argsJson(toValue(args)) === ((entry && fetchedArgs.get(entry)) ?? initialArgsJson)
+  })
+
   const payloadValue = computed<FunctionReturnType<Query> | undefined>(() => {
     const entry = asyncData.data.value
-    if (entry === null || entry === undefined) {
+    if (entry === null || entry === undefined || !fetchApplies.value) {
       return undefined
     }
     return jsonToConvex(entry.value) as FunctionReturnType<Query>
@@ -263,7 +287,7 @@ export function useAsyncQuery<Query extends FunctionReference<'query'> | Functio
     if (liveError.value) {
       return liveError.value
     }
-    return liveValue.value !== undefined ? null : asyncData.error.value ?? null
+    return liveValue.value !== undefined || !fetchApplies.value ? null : asyncData.error.value ?? null
   })
   const status = computed<AsyncQueryStatus>(() => {
     if (liveError.value) {
@@ -272,7 +296,8 @@ export function useAsyncQuery<Query extends FunctionReference<'query'> | Functio
     if (liveValue.value !== undefined) {
       return 'success'
     }
-    return asyncData.status.value
+    if (skipped.value) return 'idle'
+    return fetchApplies.value ? asyncData.status.value : 'pending'
   })
 
   const refresh = (opts?: { dedupe?: 'cancel' | 'defer' }) => asyncData.refresh(opts)
@@ -305,7 +330,7 @@ export function useAsyncQueryContext(token: AsyncQueryOptions['token']) {
   const initialToken = useState<string | null>(CONVEX_INITIAL_TOKEN_KEY, () => null)
   const client = useConvex()
   const deploymentUrl = import.meta.server
-    ? useRuntimeConfig().public.convex.url
+    ? stripTrailingSlashes(useRuntimeConfig().public.convex.url || '')
     : ''
   const resolveToken = async (): Promise<string | undefined> => {
     const resolved = typeof token === 'function' ? await token() : token ?? initialToken.value
@@ -316,10 +341,7 @@ export function useAsyncQueryContext(token: AsyncQueryOptions['token']) {
 
 /** Payload key for a query + initial args. Exported for tests. @internal */
 export function defaultAsyncQueryKey(queryName: string, initialArgs: unknown): string {
-  const argsJson = initialArgs === 'skip'
-    ? '"skip"'
-    : JSON.stringify(convexToJson((initialArgs ?? {}) as Value))
-  return `convex:${queryName}:${argsJson}`
+  return `convex:${queryName}:${argsJson(initialArgs)}`
 }
 
 /** @public */

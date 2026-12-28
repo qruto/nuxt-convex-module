@@ -153,10 +153,14 @@ jobs:
             api.github.com:443
             github.com:443
 
+      # Outside the workspace, which stays empty: `gh` runs there, and may call
+      # git, which reads a `.git/config` it finds. The steps below read the two
+      # files by name and nothing else.
       - name: Download the release files
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: release-files
+          path: ${{ runner.temp }}/release-files
 
       # Made through GitHub's API rather than `git commit` + `git push`, because
       # `main-pr-gate` requires signed commits. A commit made on the runner is
@@ -193,8 +197,8 @@ jobs:
             --arg branch "release/v$VERSION" \
             --arg headline "chore(release): v$VERSION" \
             --arg oid "$GITHUB_SHA" \
-            --rawfile pkg package.json \
-            --rawfile log CHANGELOG.md \
+            --rawfile pkg "$RUNNER_TEMP/release-files/package.json" \
+            --rawfile log "$RUNNER_TEMP/release-files/CHANGELOG.md" \
             '{
                query: "mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid url } } }",
                variables: { input: {
@@ -222,7 +226,7 @@ jobs:
             echo "Prepared by \`release prepare\`. Merging this does **not** publish anything —"
             echo "run **Release** afterwards to tag the merged commit and stage it on npm."
             echo
-            awk '/^## /{n++} n==1 && !/^## /' CHANGELOG.md
+            awk '/^## /{n++} n==1 && !/^## /' "$RUNNER_TEMP/release-files/CHANGELOG.md"
           } > "$RUNNER_TEMP/release-pr-body.md"
 
           gh pr create \

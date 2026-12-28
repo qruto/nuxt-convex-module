@@ -4,7 +4,7 @@ import { isAbsolute, join, relative, resolve } from 'node:path'
 import { detectAgent } from 'std-env'
 import type { ModuleDependencies, Nuxt } from '@nuxt/schema'
 import { hasGeneratedApi, resolveFunctionsDir } from './functions-dir'
-import { clientDependencies, createDependencyLocator, deploymentEnv, deploymentWarnings, formatStartupSummary, integrationWarnings, isDeclaredDependency, isPackageInstalled, resolveDeploymentUrls, resolveIntegrationState, validateModuleOptions, type IntegrationFlags } from './options'
+import { clientDependencies, createDependencyLocator, deploymentEnv, deploymentWarnings, emptyUrlWarnings, formatStartupSummary, runningUrl, integrationWarnings, isDeclaredDependency, isPackageInstalled, resolveDeploymentUrls, resolveIntegrationState, validateModuleOptions, type IntegrationFlags } from './options'
 import { getConvexAliases } from './aliases'
 import { keepAuthClientOffPrefetch, registerAuthClientOnEvaluation } from './auth-client-registration'
 import { watchConvexCodegen } from './codegen-watch'
@@ -284,7 +284,7 @@ export default defineNuxtModule<ModuleOptions>({
     nuxt.options.vite.resolve ??= {}
     nuxt.options.vite.resolve.dedupe = [...(nuxt.options.vite.resolve.dedupe ?? []), 'convex']
 
-    const { url, siteUrl, loginPathOption } = applyRuntimeConfig(nuxt, options)
+    const { url, siteUrl, running, loginPathOption } = applyRuntimeConfig(nuxt, options)
 
     const betterAuthOptions = readBetterAuthOptions(options)
     const diagnostics = validateModuleOptions({
@@ -342,7 +342,7 @@ export default defineNuxtModule<ModuleOptions>({
     }
 
     if (nuxt.options.dev && !nuxt.options._prepare) {
-      logger.info(formatStartupSummary(url, resolveFunctionsDir(nuxt.options.rootDir), integrations))
+      logger.info(formatStartupSummary(running, resolveFunctionsDir(nuxt.options.rootDir), integrations))
     }
 
     // Onboarding, not build: only a dev server or `nuxt prepare` (which
@@ -529,7 +529,7 @@ function readBetterAuthOptions(options: ModuleOptions): BetterAuthModuleOptions 
  * Resolve the Convex deployment URL from module options or environment, and
  * publish `convex.url` / `convex.siteUrl` into Nuxt's runtime config.
  */
-function applyRuntimeConfig(nuxt: Nuxt, options: ModuleOptions): { url: string, siteUrl: string, loginPathOption: string } {
+function applyRuntimeConfig(nuxt: Nuxt, options: ModuleOptions): { url: string, siteUrl: string, running: string, loginPathOption: string } {
   const env = deploymentEnv(nuxt.options.rootDir, process.env, nuxt.options.dev)
   const resolved = resolveDeploymentUrls(options, env)
   const url = nuxt.options._prepare ? '' : resolved.url
@@ -537,6 +537,8 @@ function applyRuntimeConfig(nuxt: Nuxt, options: ModuleOptions): { url: string, 
   if (nuxt.options.dev && url) {
     for (const message of deploymentWarnings(options, env)) logger.warn(message)
   }
+
+  if (url) emptyUrlWarnings(process.env).forEach(message => logger.warn(message))
 
   if (!url && !nuxt.options._prepare) {
     logger.warn(
@@ -578,7 +580,7 @@ function applyRuntimeConfig(nuxt: Nuxt, options: ModuleOptions): { url: string, 
     loginPath,
   }
 
-  return { url, siteUrl, loginPathOption }
+  return { url, siteUrl, running: url && runningUrl(options, env), loginPathOption }
 }
 
 /**
@@ -793,6 +795,14 @@ const AUTH_PROXY_SECURITY_RULES: SecurityRouteRules = {
   allowedMethodsRestricter: { methods: ['GET', 'HEAD', 'POST', 'OPTIONS'] },
 }
 
+// PARITY: A-22
+/** Keep responses that carry a visitor's token or session cookies out of shared caches. */
+function registerPrivateResponses(resolver: Resolver): void {
+  // It imports nothing from Nitro, so one file serves both majors.
+  const plugin = resolver.resolve('./runtime/nuxt/private-response')
+  addNitroPlugin({ nitro2: plugin, nitro3: plugin })
+}
+
 /**
  * Wire the Better Auth integration (a Vue/Nuxt port of `@convex-dev/better-auth`'s
  * `react` + `nextjs` integration): the client/SSR auth plugins, the
@@ -807,6 +817,7 @@ function registerBetterAuth(
   experimental: Pick<Nuxt['options']['experimental'], 'appManifest' | 'emitRouteChunkError'>,
 ): void {
   addPlugin(resolver.resolve('./runtime/better-auth/vue/plugin.client'))
+  addPlugin(resolver.resolve('./runtime/better-auth/nuxt/one-time-token.client'))
   addPlugin(resolver.resolve('./runtime/better-auth/vue/plugin.server'))
   // PARITY: D-19
   // A client chunk a deploy removed reloads the page, as Nuxt's `automatic`
@@ -823,6 +834,7 @@ function registerBetterAuth(
   // `Cookie`. It imports nothing from Nitro, so one file serves both majors.
   const noSessionVary = resolver.resolve('./runtime/better-auth/nuxt/no-session-vary')
   addNitroPlugin({ nitro2: noSessionVary, nitro3: noSessionVary })
+  registerPrivateResponses(resolver)
 
   registerIntegrationImports(resolver, 'betterAuth', policy)
   registerComponents(resolver, 'betterAuth', policy)
@@ -836,6 +848,7 @@ function registerBetterAuth(
   // nuxt-security (and are inert without it); see {@link AUTH_PROXY_SECURITY_RULES}.
   extendRouteRules(`${authRoute}/**`, {
     cache: false,
+    isr: false,
     prerender: false,
     security: AUTH_PROXY_SECURITY_RULES,
   })
@@ -881,9 +894,16 @@ function registerConvexAuth(resolver: Resolver, policy: RegistrationPolicy, serv
     middleware: true,
     handler: { nuxt: resolver.resolve('./runtime/convex-auth/nuxt/proxy') },
   })
+  registerPrivateResponses(resolver)
   // The routes carry live session traffic: never cache it, and keep it out of
-  // any prerender pass.
-  extendRouteRules(`${CONVEX_AUTH_ROUTE}/**`, { cache: false, prerender: false })
+  // any prerender pass. The `security` rules are the Better Auth proxy's, for
+  // the same reasons; see {@link AUTH_PROXY_SECURITY_RULES}.
+  extendRouteRules(`${CONVEX_AUTH_ROUTE}/**`, {
+    cache: false,
+    isr: false,
+    prerender: false,
+    security: { xssValidator: false },
+  })
   // Appended: it reads the client the base plugin provides.
   addPlugin(resolver.resolve('./runtime/convex-auth/nuxt/plugin'), { append: true })
   if (!isExcluded('convex-auth', policy.exclude)) {

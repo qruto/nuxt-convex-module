@@ -14,6 +14,10 @@ job installs the packed module into the starter and the playground with the newe
 Convex, builds both and requests a page from each built server, so a breaking upstream release
 shows up before yours does. It also runs every Monday on its own.
 
+Also run `pnpm check:rulesets` on `main` from your laptop, signed in to `gh` as an organization
+admin. It compares the live rules with the committed ones, bypass actors included. The weekly run
+cannot see those, because GitHub shows them only to someone who can edit the ruleset.
+
 1. **Actions → Release Prepare → Run workflow.** Pick the bump, or leave `auto` to work it out
    from the commit messages since the last tag. To name the version outright, fill in
    `version` (`1.0.0`) — the bump is then ignored.
@@ -223,10 +227,12 @@ No job holding a credential installs anything.
 It uses the `git`, `jq` and `gh` from the runner image, so no dependency code runs beside the
 write token, and the job can only reach GitHub.
 
-`build` runs the dependency code, with nothing worth stealing nearby. Everything `publish` needs —
-the tarball, the SBOM, the release notes read out of the tag's `CHANGELOG.md` — leaves it as
-artifacts — the notes are cut out of `CHANGELOG.md` before the install, so nothing that runs
-during it can touch the text on the Release page. `publish` works in a fixed order: it signs the
+`build` runs the dependency code, with nothing worth stealing nearby. The tarball and the
+SBOM leave it as artifacts. `publish` unpacks them into a directory of their own, stops if it finds
+any other file there, and runs pnpm from an empty directory, because pnpm executes a
+`.pnpmfile.mjs` it finds where it runs. It reads the release notes from the tag's `CHANGELOG.md`
+through GitHub's API, so nothing that ran in `build` can touch the text on the Release page.
+`publish` works in a fixed order: it signs the
 tarball and the SBOM, verifies that signature the way a consumer would (`gh attestation verify`),
 creates the GitHub Release with them as assets (in one call, because immutable releases accept
 nothing after publication), and only then stages the tarball on npm. A step that fails stops the
@@ -261,7 +267,8 @@ from, not what's in it.
 
 The rules that protect `main` and the tags are committed under
 [`.github/rulesets/`](./.github/rulesets/), so they can be reviewed like anything else.
-`weekly.yml`'s `rulesets` job fails if the live rules stop matching the files.
+`weekly.yml`'s `rulesets` job fails if the live rules stop matching the files. It cannot see bypass
+actors, so `pnpm check:rulesets` is also run by an admin before a release.
 
 | Control | What it guarantees |
 | --- | --- |
@@ -321,9 +328,9 @@ These jobs are there to catch things changing outside the repository:
 | --- | --- |
 | `scorecard` | the repo's own settings — pinned actions, permissions, rulesets |
 | `osv` | the committed lockfile, against the OSV database |
-| `rulesets` | the live branch and tag rules, against the files in `.github/rulesets/` |
+| `rulesets` | the live branch and tag rules, against the files in `.github/rulesets/`, except bypass actors |
 | `links` | dead links in the docs, README and policy files |
-| `report` | the other four — it opens or comments on a `ci: weekly drift` issue when one fails |
+| `report` | the other four — it opens or comments on a `ci: weekly drift` issue when one fails or times out |
 
 `report` exists because a failed scheduled run only emails whoever last edited the cron. That's
 the wrong person soon enough, and nobody at all once the mail gets filtered.

@@ -121,6 +121,9 @@ export function useAsyncPaginatedQuery<Query extends PaginatedQueryReference>(
 
   const { client, deploymentUrl, resolveToken } = useAsyncQueryContext(token)
 
+  // The page already on screen, once there is one to read.
+  let storedPage: () => AsyncPaginatedQueryPayload = () => null
+
   const asyncData = useAsyncData<AsyncPaginatedQueryPayload>(
     key,
     async (): Promise<AsyncPaginatedQueryPayload> => {
@@ -146,10 +149,13 @@ export function useAsyncPaginatedQuery<Query extends PaginatedQueryReference>(
         ) as PaginationResult<Item>
         return { page: convexToJson(result.page as Value), isDone: result.isDone }
       }
-      return null
+      // A refresh in the browser keeps the server's page.
+      return storedPage()
     },
     { server, lazy, deep: false, immediate: initialArgs !== 'skip' },
   )
+
+  storedPage = () => asyncData.data.value ?? null
 
   const payloadPage = computed<Item[] | undefined>(() => {
     const entry = asyncData.data.value
@@ -173,7 +179,17 @@ export function useAsyncPaginatedQuery<Query extends PaginatedQueryReference>(
       return { results: [], status: 'LoadingFirstPage', error: thrown as Error }
     }
   })
-  const liveHasPage = computed(() => liveState.value !== undefined && liveState.value.status !== 'LoadingFirstPage')
+  // The server page belongs to the initial args only. Once the live query
+  // has delivered a page — or the args have moved on — it is retired for
+  // good: a query reset to `LoadingFirstPage` by an args change must not
+  // show the previous args' rows while its own load, and a live error must not
+  // bring them back.
+  let payloadRetired = false
+  const liveHasPage = computed(() => {
+    const hasPage = liveState.value !== undefined && liveState.value.status !== 'LoadingFirstPage'
+    if (hasPage) payloadRetired = true
+    return hasPage
+  })
 
   // A client without a Convex client (no deployment URL — the plugin warned
   // and provided nothing) has no live half; say so through `error` rather
@@ -186,12 +202,7 @@ export function useAsyncPaginatedQuery<Query extends PaginatedQueryReference>(
     )
   })
 
-  // The server page belongs to the initial args only. Once the live query
-  // has delivered a page — or the args have moved on — it is retired for
-  // good: a query reset to `LoadingFirstPage` by an args change must not
-  // show the previous args' rows while its own load.
   const initialArgsJson = argsJson(initialArgs)
-  let payloadRetired = false
   const payloadApplies = computed(() => {
     // Both retiring conditions are reactive reads, so the flag flips inside
     // the very recompute they trigger and needs no watcher of its own.
@@ -219,7 +230,8 @@ export function useAsyncPaginatedQuery<Query extends PaginatedQueryReference>(
   })
 
   const loadMore = (numItems: number) => {
-    live?.loadMore(numItems)
+    // Without a page there is nothing to load after, and an errored query throws.
+    if (liveHasPage.value) live!.loadMore(numItems)
   }
   const refresh = (opts?: { dedupe?: 'cancel' | 'defer' }) => asyncData.refresh(opts)
 

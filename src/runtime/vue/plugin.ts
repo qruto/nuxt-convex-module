@@ -2,6 +2,7 @@ import { defineNuxtPlugin, useRuntimeConfig } from '#app'
 import ConvexClientClass from '#convex/client-class'
 import { ConvexClientKey } from './client'
 import { closeAfterRender } from '../nuxt/config'
+import { stripTrailingSlashes } from '../nuxt/strip-trailing-slashes'
 
 /**
  * Base Convex client bootstrap.
@@ -23,7 +24,7 @@ import { closeAfterRender } from '../nuxt/config'
 export default defineNuxtPlugin({
   name: 'nuxt-convex-module:client',
   setup(nuxtApp) {
-    const url = useRuntimeConfig().public.convex.url
+    const url = stripTrailingSlashes(useRuntimeConfig().public.convex.url || '')
 
     if (!url) {
       if (import.meta.client) {

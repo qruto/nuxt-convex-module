@@ -20,21 +20,41 @@
 // Blunt on purpose. A false positive costs one rejected demo message; a false
 // negative puts a slur in the hero panel.
 
-// Cyrillic, Greek and small-capital letters drawn like Latin ones, and the
-// Latin letter each passes for: `fuсk` with a Cyrillic `с` reads as `fuck`.
-const LOOKALIKE = 'авгеѕіјкмнопрстухьԁԛԝһӏүαβγεηικμνορτυχωᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘʀꜱᴛᴜᴠᴡʏᴢ'
-const LATIN = 'abresijkmhonpctyxbdqwhlyabyenikuvoptuxwabcdefghijklmnoprstuvwyz'
+// Cyrillic, Greek, Lisu, small-capital and stroked letters drawn like Latin
+// ones, and the Latin letter each passes for: `fuсk` with a Cyrillic `с` reads as `fuck`.
+const LOOKALIKE = 'авгеѕіјкмнопрстухьԁԛԝһӏүαβγεηικμνορτυχωᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘʀꜱᴛᴜᴠᴡʏᴢꓐꓑꓓꓔꓖꓗꓙꓚꓜꓝꓟꓠꓡꓢꓣꓦꓧꓪꓫꓬꓮꓰꓲꓳꓴıɡøłđ'
+const LATIN = 'abresijkmhonpctyxbdqwhlyabyenikuvoptuxwabcdefghijklmnoprstuvwyzbpdtgkjczfmnlsrvhwxyaeiouigold'
 
-/** Case, accents, lookalikes and leetspeak folded away; everything else left in place. */
-function fold(input: string): string {
+// The first letter of each A-Z run that NFKD leaves alone: negative circled,
+// negative squared and regional indicator letters.
+const LETTER_RUNS = [0x1F150, 0x1F170, 0x1F1E6]
+
+/** The Latin letter a non-ASCII character passes for, or the character itself. */
+function latin(char: string): string {
+  const code = char.codePointAt(0)!
+  const start = LETTER_RUNS.find(first => code >= first && code < first + 26)
+  if (start !== undefined) return String.fromCharCode(97 + code - start)
+  return LATIN[LOOKALIKE.indexOf(char)] ?? char
+}
+
+/** The text as it reads: styled letters, case, accents and lookalikes folded, invisible characters dropped. */
+function normalize(input: string): string {
   return input
-    .toLowerCase()
+    // NFKD goes first: it turns styled capitals (bold, squared) into plain
+    // ones, which only then have a lower case.
     .normalize('NFKD')
-    // Combining diacritical marks, left behind by NFKD: `ｆùçk` → `fuck` —
-    // and the characters that split a word without showing: soft hyphen,
-    // zero-width space and joiners, word joiner, byte-order mark.
-    .replace(/[\u0300-\u036F\u00AD\u200B-\u200F\u2060-\u2064\uFEFF]/g, '')
-    .replace(/\P{ASCII}/gu, char => LATIN[LOOKALIKE.indexOf(char)] ?? char)
+    .toLowerCase()
+    // Marks left behind by NFKD, and characters that split a word without
+    // showing (soft hyphen, zero-width space, variation selectors).
+    .replace(/[\p{M}\p{Default_Ignorable_Code_Point}]/gu, '')
+    // Browsers read the ideographic full stop as a dot in a domain.
+    .replace(/\u3002/g, '.')
+    .replace(/\P{ASCII}/gu, latin)
+}
+
+/** Leetspeak folded away in normalized text; everything else left in place. */
+function unleet(normalized: string): string {
+  return normalized
     .replace(/[4@]/g, 'a')
     .replace(/[3€]/g, 'e')
     .replace(/[1!|]/g, 'i')
@@ -154,11 +174,12 @@ export function rejectText(text: string): string | null {
     return 'Message looks like spam.'
   }
 
-  if (looksLikeLink(text)) {
+  const normalized = normalize(text)
+  if (looksLikeLink(normalized)) {
     return 'Links and addresses are not allowed in the public demo.'
   }
 
-  const folded = fold(text)
+  const folded = unleet(normalized)
   if (hasBlockedWord(folded) || hasEvasion(folded)) {
     return 'Message was rejected by the public demo filter.'
   }

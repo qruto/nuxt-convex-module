@@ -2019,3 +2019,17 @@ describe('insertAtPosition', () => {
     })
   })
 })
+
+// PARITY: F-15
+it('insertAtPosition finds a list whose args hold a bigint', () => {
+  const paginatedQuery = anyApi.messages!.list as FunctionReference<'query', 'public', { room: bigint, paginationOpts: PaginationOptions }, PaginationResult<{ rank: number }>>
+  const localQueryStore = new LocalQueryStoreFake()
+  localQueryStore.setQuery(
+    paginatedQuery,
+    { room: 1n, paginationOpts: { cursor: null, id: 1, numItems: 10 } },
+    { page: [{ rank: 30 }, { rank: 10 }], continueCursor: 'end', isDone: true },
+  )
+  insertAtPosition({ paginatedQuery, localQueryStore, item: { rank: 20 }, sortOrder: 'desc', sortKeyFromItem: item => item.rank })
+  expect(getPaginatedQueryResults({ localQueryStore, query: paginatedQuery, argsToMatch: { room: 1n } }))
+    .toEqual([{ rank: 30 }, { rank: 20 }, { rank: 10 }])
+})

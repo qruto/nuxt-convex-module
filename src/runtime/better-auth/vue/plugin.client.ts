@@ -7,6 +7,8 @@ import { settleSessionWithoutClient, useBetterAuth } from './use-better-auth'
 import { deferAuthClient } from './auth-client-loader'
 import { NO_SESSION_KEY } from './token-store'
 import { consumeCrossDomainOneTimeToken } from './cross-domain'
+import { hasOneTimeToken } from './one-time-token'
+import { stripTrailingSlashes } from '../../nuxt/strip-trailing-slashes'
 
 /**
  * Whether this browser's storage holds a session the cross-domain client
@@ -33,7 +35,8 @@ function holdsCrossDomainSession(): boolean {
 export default defineNuxtPlugin({
   name: 'nuxt-convex-module:better-auth:client',
   async setup(nuxtApp) {
-    const { url, crossDomainCallbackRoute, deferAuthClient: mayDefer } = useRuntimeConfig().public.convex
+    const { url: configuredUrl, crossDomainCallbackRoute, deferAuthClient: mayDefer } = useRuntimeConfig().public.convex
+    const url = stripTrailingSlashes(configuredUrl || '')
 
     if (!url) {
       console.warn('[nuxt-convex-module] No Convex deployment URL configured — client and auth not created. Set NUXT_PUBLIC_CONVEX_URL or `convex.url` in nuxt.config.')
@@ -50,7 +53,7 @@ export default defineNuxtPlugin({
     // signed out once the page has hydrated. Not for a cross-domain session,
     // which lives in this browser's storage where the server cannot see it,
     // nor for a one-time token, which needs the client now.
-    if (mayDefer !== false && useState<boolean>(NO_SESSION_KEY, () => false).value && !new URL(window.location.href).searchParams.has('ott') && !holdsCrossDomainSession()) {
+    if (mayDefer !== false && useState<boolean>(NO_SESSION_KEY, () => false).value && !hasOneTimeToken() && !holdsCrossDomainSession()) {
       deferAuthClient()
       nuxtApp.hook('app:suspense:resolve', settleSessionWithoutClient)
     }

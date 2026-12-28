@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { useLogger } from '@nuxt/kit'
-import { stripTrailingSlashes } from './options'
+import { stripTrailingSlashes } from './runtime/nuxt/strip-trailing-slashes'
 
 /** Scoped, silenceable build-time logger (consola) for this module. */
 const logger = useLogger('nuxt-convex-module')

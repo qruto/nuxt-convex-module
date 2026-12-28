@@ -25,7 +25,7 @@ for more information.
 
 ### ConvexVueSessionClient
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:566](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L566)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:575](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L575)
 
 A client wrapper that adds session data to Convex functions: a port of
 upstream's `ConvexReactSessionClient`.
@@ -56,7 +56,7 @@ const result = await sessionClient.sessionQuery(
 new ConvexVueSessionClient(address, options?): ConvexVueSessionClient;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:580](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L580)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:589](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L589)
 
 Create a new ConvexVueSessionClient.
 
@@ -130,7 +130,7 @@ The [ConvexLogger](/api-reference/reference/client#convexlogger) for this client
 setSessionId(sessionId): void;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:631](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L631)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:640](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L640)
 
 Set a new session ID to use for future function calls.
 
@@ -154,7 +154,7 @@ you should update it there instead.
 getSessionId(): SessionId;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:643](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L643)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:652](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L652)
 
 Get the current session ID.
 
@@ -170,7 +170,7 @@ The current session ID
 sessionQuery<Query>(query, ...args): Promise<FunctionReturnType<Query>>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:654](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L654)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:663](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L663)
 
 Run a Convex query with the session ID injected.
 
@@ -199,7 +199,7 @@ A promise of the query result
 sessionMutation<Mutation>(mutation, ...args): Promise<FunctionReturnType<Mutation>>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:671](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L671)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:680](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L680)
 
 Run a Convex mutation with the session ID injected.
 
@@ -228,7 +228,7 @@ A promise of the mutation result
 sessionAction<Action>(action, ...args): Promise<FunctionReturnType<Action>>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:695](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L695)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:704](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L704)
 
 Run a Convex action with the session ID injected.
 
@@ -569,7 +569,7 @@ A `Promise` fulfilled when the connection has been completely closed.
 type UseStorage<T> = (key, initialValue) => Ref<T>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:66](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L66)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:79](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L79)
 
 Where the session ID is kept: a composable that returns a writable ref of
 the stored value, as VueUse's `useLocalStorage` and `useSessionStorage` do.
@@ -599,7 +599,7 @@ the stored value, as VueUse's `useLocalStorage` and `useSessionStorage` do.
 type RefreshSessionFn = (beforeUpdate?) => Promise<SessionId>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:71](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L71)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:84](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L84)
 
 #### Parameters
 
@@ -619,7 +619,7 @@ Defined in: [src/runtime/convex-helpers/vue/sessions.ts:71](https://github.com/q
 type SessionQueryArgsArray<Fn> = keyof FunctionArgs<Fn> extends "sessionId" ? [args?: EmptyObject | "skip"] : Partial<ArgsWithoutSession<Fn>> extends ArgsWithoutSession<Fn> ? [args?: ArgsWithoutSession<Fn> | "skip"] : [args: ArgsWithoutSession<Fn> | "skip"];
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:99](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L99)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:112](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L112)
 
 #### Type Parameters
 
@@ -635,7 +635,7 @@ Defined in: [src/runtime/convex-helpers/vue/sessions.ts:99](https://github.com/q
 type SessionArgsArray<Fn> = keyof FunctionArgs<Fn> extends "sessionId" ? [args?: EmptyObject] : Partial<ArgsWithoutSession<Fn>> extends ArgsWithoutSession<Fn> ? [args?: ArgsWithoutSession<Fn>] : [args: ArgsWithoutSession<Fn>];
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:106](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L106)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:119](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L119)
 
 #### Type Parameters
 
@@ -651,7 +651,7 @@ Defined in: [src/runtime/convex-helpers/vue/sessions.ts:106](https://github.com/
 type SessionArgsAndOptions<Fn, Options> = keyof FunctionArgs<Fn> extends "sessionId" ? [args?: EmptyObject, options?: Options] : Partial<ArgsWithoutSession<Fn>> extends ArgsWithoutSession<Fn> ? [args?: ArgsWithoutSession<Fn>, options?: Options] : [args: ArgsWithoutSession<Fn>, options?: Options];
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:114](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L114)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:127](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L127)
 
 #### Type Parameters
 
@@ -670,7 +670,7 @@ type SessionPaginatedQueryArgs<Fn> =
   | "skip";
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:134](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L134)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:147](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L147)
 
 #### Type Parameters
 
@@ -691,7 +691,7 @@ type SessionProviderOptions = {
 };
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:146](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L146)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:159](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L159)
 
 Options of [provideSession](#providesession) and the props of `<SessionProvider>`.
 
@@ -699,10 +699,10 @@ Options of [provideSession](#providesession) and the props of `<SessionProvider>
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="usestorage-1"></a> `useStorage?` | [`UseStorage`](#usestorage)\<`SessionId` \| `undefined`\> | [src/runtime/convex-helpers/vue/sessions.ts:147](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L147) |
-| <a id="storagekey"></a> `storageKey?` | `string` | [src/runtime/convex-helpers/vue/sessions.ts:148](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L148) |
-| <a id="idgenerator"></a> `idGenerator?` | () => `string` | [src/runtime/convex-helpers/vue/sessions.ts:149](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L149) |
-| <a id="ssrfriendly"></a> `ssrFriendly?` | `boolean` | [src/runtime/convex-helpers/vue/sessions.ts:150](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L150) |
+| <a id="usestorage-1"></a> `useStorage?` | [`UseStorage`](#usestorage)\<`SessionId` \| `undefined`\> | [src/runtime/convex-helpers/vue/sessions.ts:160](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L160) |
+| <a id="storagekey"></a> `storageKey?` | `string` | [src/runtime/convex-helpers/vue/sessions.ts:161](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L161) |
+| <a id="idgenerator"></a> `idGenerator?` | () => `string` | [src/runtime/convex-helpers/vue/sessions.ts:162](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L162) |
+| <a id="ssrfriendly"></a> `ssrFriendly?` | `boolean` | [src/runtime/convex-helpers/vue/sessions.ts:163](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L163) |
 
 ## Variables
 
@@ -712,7 +712,7 @@ Options of [provideSession](#providesession) and the props of `<SessionProvider>
 const DEFAULT_STORAGE_KEY: "convex-session-id" = 'convex-session-id';
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:58](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L58)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:59](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L59)
 
 ***
 
@@ -722,7 +722,7 @@ Defined in: [src/runtime/convex-helpers/vue/sessions.ts:58](https://github.com/q
 const SessionKey: InjectionKey<SessionContextValue>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:89](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L89)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:102](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L102)
 
 The injection key [provideSession](#providesession) provides the session under: the
 Vue counterpart of upstream's `SessionContext`.
@@ -787,7 +787,7 @@ const SessionProvider: DefineComponent<ExtractPropTypes<{
 }, any>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:299](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L299)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:307](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L307)
 
 A thin component over [provideSession](#providesession), for templates that mirror
 upstream's `<SessionProvider>`.
@@ -800,7 +800,7 @@ upstream's `<SessionProvider>`.
 function provideSession(options?): void;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:175](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L175)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:188](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L188)
 
 Provide a Convex session to the component's descendants: a port of
 upstream's `<SessionProvider>`, creating a server session and providing
@@ -826,7 +826,7 @@ function useSessionQuery<Query>(query, ...args): ComputedRef<
 | undefined>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:328](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L328)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:336](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L336)
 
 Use this in place of `useQuery` to run a query, passing a sessionId.
 
@@ -868,7 +868,7 @@ function useSessionPaginatedQuery<Query>(
   | undefined;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:354](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L354)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:362](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L362)
 
 Use this in place of `usePaginatedQuery` to run a query, passing a sessionId.
 
@@ -904,7 +904,7 @@ until the client has mounted.
 function useSessionMutation<Mutation>(name): VueSessionMutation<Mutation>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:398](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L398)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:406](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L406)
 
 Use this in place of `useMutation` to run a mutation with a sessionId.
 
@@ -937,7 +937,7 @@ valid sessionId.
 function useSessionAction<Action>(name): (...args) => Promise<FunctionReturnType<Action>>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:435](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L435)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:443](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L443)
 
 Use this in place of `useAction` to run an action with a sessionId.
 
@@ -970,7 +970,7 @@ valid sessionId.
 function useSessionId(): readonly [ComputedRef<SessionId | undefined>, RefreshSessionFn, ComputedRef<Promise<SessionId>>];
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:464](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L464)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:472](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L472)
 
 Get the session context when nested under [provideSession](#providesession).
 
@@ -997,7 +997,7 @@ function useSessionIdArg<T>(args): ComputedRef<
 }>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:497](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L497)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:505](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L505)
 
 Use this in place of args to a Convex query that also take a sessionId.
 e.g.
@@ -1036,7 +1036,7 @@ first client render, if ssrFriendly is set.
 function useSessionStorage(key, initialValue): Ref<SessionId | undefined>;
 ```
 
-Defined in: [src/runtime/convex-helpers/vue/sessions.ts:512](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L512)
+Defined in: [src/runtime/convex-helpers/vue/sessions.ts:520](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-helpers/vue/sessions.ts#L520)
 
 Compare with `ref`, but also persists the value in sessionStorage.
 

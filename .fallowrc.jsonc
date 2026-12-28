@@ -26,6 +26,7 @@
     "src/runtime/better-auth/nuxt/middleware.ts", // addRouteMiddleware({ path })
     "src/runtime/better-auth/vue/plugin.client.ts", // addPlugin(resolver.resolve(...))
     "src/runtime/better-auth/vue/plugin.server.ts", // addPlugin(resolver.resolve(...))
+    "src/runtime/better-auth/nuxt/one-time-token.client.ts", // addPlugin(resolver.resolve(...))
     "src/runtime/nuxt/security.ts", // addServerPlugin(resolver.resolve(...))
     "src/runtime/vue/plugin.ts", // addPlugin(resolver.resolve(...))
     "src/runtime/devtools/plugin.client.ts", // addPlugin({ src }, { append: true })
@@ -112,6 +113,7 @@
     // dup:fef551c1 and dup:0179fc6d: convex-helpers ships its own copy of
     // convex's paginated query, state updaters included, and the port keeps
     // both diffable against their sources (PARITY.md N-18).
+    // dup:cf1f23da: the refs both of those return.
     // dup:869f7a26 and dup:c6e88640: two type tests that each restate their
     // upstream's `expectTypeOf` scenarios.
     // dup:45f4331c and dup:8e91f9b1: Convex Auth's magic-link hook repeats the
@@ -120,7 +122,7 @@
     // dup:62b83b33: the Better Auth and Convex Auth plugins each provide the
     // same loading auth state during a server render. The module registers
     // each with its own integration, and each stays self-contained.
-    "ignoredClones": ["dup:2fa4ad82:2", "dup:6c2c5d72:2", "dup:83a94bae:2", "dup:fef551c1:2", "dup:0179fc6d:2", "dup:869f7a26:2", "dup:c6e88640:2", "dup:45f4331c:2", "dup:8e91f9b1:2", "dup:62b83b33:2"]
+    "ignoredClones": ["dup:2fa4ad82:2", "dup:6c2c5d72:2", "dup:83a94bae:2", "dup:fef551c1:2", "dup:0179fc6d:2", "dup:cf1f23da:2", "dup:869f7a26:2", "dup:c6e88640:2", "dup:45f4331c:2", "dup:8e91f9b1:2", "dup:62b83b33:2"]
   },
 
   "health": {

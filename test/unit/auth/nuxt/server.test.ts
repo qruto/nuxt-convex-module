@@ -261,6 +261,52 @@ describe('auth/nuxt/server', () => {
     expect(proxiedHeaders.get('x-better-auth-forwarded-host')).toBe('app.example.com')
   })
 
+  it('names the scheme the visitor used, behind a proxy that terminates TLS', async () => {
+    const { convexBetterAuthNuxt } = await import('../../../../src/runtime/better-auth/nuxt/server')
+    mockFetch.mockImplementation(async () => new Response('ok'))
+    const forwardedProto = async (header?: string) => {
+      mockRequest.mockReturnValue(new Request('http://app.example.com/api/auth/session', { headers: header ? { 'x-forwarded-proto': header } : {} }))
+      await convexBetterAuthNuxt(event(), { convexSiteUrl: 'https://example.convex.site' }).handler()
+      return ((mockFetch.mock.lastCall as [string, RequestInit])[1].headers as Headers).get('x-better-auth-forwarded-proto')
+    }
+    expect(await forwardedProto('https,http')).toBe('https')
+    expect(await forwardedProto('javascript')).toBe('http')
+    expect(await forwardedProto()).toBe('http')
+  })
+
+  // PARITY: F-11 — a cached token is only decoded, so it proves nothing.
+  it('isAuthenticated asks the deployment before it trusts a cached token', async () => {
+    const { convexBetterAuthNuxt } = await import('../../../../src/runtime/better-auth/nuxt/server')
+    mockGetToken.mockImplementation(async (_url, _headers, options) => options?.forceRefresh
+      ? { token: undefined, isFresh: true }
+      : { token: 'forged-cookie', isFresh: false })
+    const auth = convexBetterAuthNuxt(event(), {
+      convexSiteUrl: 'https://example.convex.site',
+      jwtCache: { enabled: true, isAuthError: () => false },
+    })
+    await expect(auth.isAuthenticated()).resolves.toBe(false)
+  })
+
+  it('keeps a cached token apart from the ones the deployment issued', async () => {
+    const { convexBetterAuthNuxt } = await import('../../../../src/runtime/better-auth/nuxt/server')
+    mockGetToken.mockResolvedValueOnce({ token: 'forged-cookie', isFresh: false }).mockResolvedValueOnce({ token: 'issued', isFresh: true })
+    const request = event()
+    const convexSiteUrl = 'https://example.convex.site'
+    await convexBetterAuthNuxt(request, { convexSiteUrl, jwtCache: { enabled: true, isAuthError: () => false } }).getToken()
+    await expect(convexBetterAuthNuxt(request, { convexSiteUrl }).getToken()).resolves.toBe('issued')
+  })
+
+  // PARITY: A-22
+  it('has no token on a response stored for every visitor', async () => {
+    const { convexBetterAuthNuxt } = await import('../../../../src/runtime/better-auth/nuxt/server')
+    mockGetToken.mockResolvedValue({ token: 'jwt-1', isFresh: true })
+    const stored = { context: { cache: { options: {} } }, headers: new Headers({ cookie: 'session=abc' }) }
+    const auth = convexBetterAuthNuxt(stored, { convexSiteUrl: 'https://example.convex.site' })
+    await expect(auth.getToken()).resolves.toBeUndefined()
+    await expect(auth.isAuthenticated()).resolves.toBe(false)
+    expect(mockGetToken).not.toHaveBeenCalled()
+  })
+
   it('strips hop-by-hop headers from the forwarded request', async () => {
     const { convexBetterAuthNuxt } = await import('../../../../src/runtime/better-auth/nuxt/server')
 

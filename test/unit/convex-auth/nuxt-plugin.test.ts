@@ -11,7 +11,16 @@ import { silentConnectLogger } from '../../helpers/silent-logger'
 // refreshes and signs out through the module's routes, provided app-wide.
 
 const states = new Map<string, { value: unknown }>()
-const router = { replace: vi.fn(async (_to: string) => {}), options: { history: { base: '' } } }
+const router = {
+  replace: vi.fn(async (_to: string) => {}),
+  options: { history: { base: '', location: '/' } },
+  currentRoute: { value: { query: {} as Record<string, string> } },
+  afterEach: vi.fn((guard: () => void) => {
+    routed = guard
+    return () => {}
+  }),
+}
+let routed: () => void = () => {}
 const app = { baseURL: '/' }
 vi.mock('#app', () => ({
   useRuntimeConfig: () => ({ app }),
@@ -66,6 +75,7 @@ function run({ token = null as string | null, name = 'auth:isAuthenticated' as s
   const nuxtApp = {
     vueApp,
     isHydrating: hydrating,
+    payload: { serverRendered: hydrating },
     hook: (hook: string, fn: () => void) => {
       if (!hooks.has(hook)) hooks.set(hook, new Set())
       hooks.get(hook)!.add(fn)
@@ -73,10 +83,12 @@ function run({ token = null as string | null, name = 'auth:isAuthenticated' as s
     },
   }
   vueApp.runWithContext(() => plugin(nuxtApp))
+  const call = (hook: string) => [...(hooks.get(hook) ?? [])].forEach(fn => fn())
+  call('app:created')
   return {
     /** Run a composable as a component anywhere in the app would. */
     use: <T>(composable: () => T) => vueApp.runWithContext(composable),
-    call: (hook: string) => [...(hooks.get(hook) ?? [])].forEach(fn => fn()),
+    call,
   }
 }
 
@@ -95,6 +107,7 @@ afterEach(() => {
   injectable.length = 0
   app.baseURL = '/'
   router.options.history.base = ''
+  router.currentRoute.value.query = {}
   delete appOptions.storage
   delete appOptions.ambientSignIns
 })
@@ -124,6 +137,21 @@ describe('convex-auth cookie-session plugin', () => {
 
     // The hook fires again on each navigation.
     call('app:suspense:resolve')
+    expect(init).toHaveBeenCalledTimes(1)
+  })
+
+  // Nuxt hydrates a prerendered page without its query and restores it once the
+  // page has, so an OAuth code is not in the address yet.
+  it('waits for the query of a prerendered page before it loads the session', () => {
+    stubFetch({ tokens: null })
+    const init = vi.spyOn(AuthClient.prototype, 'init')
+    router.currentRoute.value.query = { convexAuthCode: 'code' }
+    const { call } = run()
+
+    call('app:suspense:resolve')
+    expect(init).not.toHaveBeenCalled()
+
+    routed()
     expect(init).toHaveBeenCalledTimes(1)
   })
 

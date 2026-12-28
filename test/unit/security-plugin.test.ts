@@ -99,6 +99,31 @@ describe('convexSecurityPlugin', () => {
     expect(cspOf(admin)['connect-src']).toEqual(['\'self\''])
   })
 
+  it('keeps a route\'s own default-src in charge of the directives it leaves out', () => {
+    setNuxtRuntimeConfigForTests({ public: { convex: { url: URL } } })
+    const closed: SecurityRules = { headers: { contentSecurityPolicy: { 'default-src': ['\'none\''] } } }
+    const rules: Record<string, SecurityRules> = { '/**': {}, '/embed/**': closed }
+
+    installPlugin().fire(rules)
+
+    expect(cspOf(closed)).toMatchObject({ 'connect-src': false, 'media-src': false })
+  })
+
+  it('leaves a directive the app set on a broader rule in charge', () => {
+    setNuxtRuntimeConfigForTests({ public: { convex: { url: URL } } })
+    const own = (): SecurityRules => ({ headers: { contentSecurityPolicy: { 'default-src': ['\'self\''] } } })
+    const stripe = (): SecurityRules => ({ headers: { contentSecurityPolicy: { 'connect-src': ['https://api.stripe.com'] } } })
+    const viaGlobal = { '/**': stripe(), '/checkout': own() }
+    const viaRoute = { '/**': {}, '/admin/**': stripe(), '/admin/billing': own() }
+
+    installPlugin().fire(viaGlobal)
+    installPlugin().fire(viaRoute)
+
+    expect(cspOf(viaGlobal['/checkout'])['connect-src']).toBeUndefined()
+    expect(cspOf(viaRoute['/admin/billing'])['connect-src']).toBeUndefined()
+    expect(cspOf(viaRoute['/admin/billing'])['media-src']).toEqual(['\'self\'', URL])
+  })
+
   it('is a no-op without a Convex URL, a /** rule, or with CSP switched off', () => {
     const plugin = installPlugin()
 

@@ -1,6 +1,7 @@
 import type { FunctionReference } from 'convex/server'
 import { computed, ref, watch, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import { useConvexAuth } from '../../vue/auth/index'
+import { throwingComputed } from '../../vue/query-values'
 import { usePreloadedPayload, useReactiveQuery, type Preloaded } from '../../vue/hydration'
 
 // PARITY: F-04
@@ -41,9 +42,9 @@ const useConvexPreloadedQuery = <Query extends FunctionReference<'query'>>(
     { immediate: true },
   )
   if (requireAuth) {
-    return computed(() => (preloadExpired.value ? result.value : preloadedResult.value))
+    return throwingComputed(() => (preloadExpired.value ? result.value : preloadedResult.value))
   }
-  return computed(() => (result.value === undefined ? preloadedResult.value : result.value))
+  return throwingComputed(() => (result.value === undefined ? preloadedResult.value : result.value))
 }
 
 /**

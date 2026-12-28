@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { effectScope, nextTick, shallowRef } from 'vue'
+import { effectScope, nextTick, reactive, shallowRef } from 'vue'
 import { anyApi, getFunctionName } from 'convex/server'
 import type { FunctionReference, FunctionReference_future } from 'convex/server'
 import type { QueryJournal } from 'convex/browser'
@@ -178,4 +178,22 @@ describe('useQueriesHelper', () => {
 
     scope.stop()
   })
+})
+
+// PARITY: D-24
+it('subscribes again when nested args change in place', async () => {
+  const createWatch = vi.fn((..._args: unknown[]) => new FakeWatch())
+  const queries = reactive({ q: { query: query1Ref, args: { filter: { tag: 'a' } } } })
+  const scope = effectScope()
+  const results = scope.run(() => useQueriesHelper(queries, createWatch as unknown as CreateWatch))!
+  void results.value
+
+  queries.q.args.filter.tag = 'b'
+  await nextTick()
+  void results.value
+
+  // The first subscription keeps the args it was given.
+  expect(createWatch.mock.calls[0]![1]).toEqual({ filter: { tag: 'a' } })
+  expect(createWatch.mock.calls.at(-1)![1]).toEqual({ filter: { tag: 'b' } })
+  scope.stop()
 })

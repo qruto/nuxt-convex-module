@@ -13,6 +13,7 @@ interface MessageInput {
   description?: string
   level: 'warn' | 'error' | 'success'
   notify?: boolean
+  autoDelete?: number
   actions?: { id: string, label: string, kind: 'activate', activate: { dockId: string } }[]
 }
 
@@ -25,6 +26,12 @@ export interface DockScriptContext<Entry extends { id: string } = { id: string }
   docks: { register(entry: Entry & Badge, force?: boolean): { update(patch: Badge): void } }
   messages: { add(input: MessageInput): Promise<unknown>, remove(id: string): Promise<void> }
 }
+
+/** The ids of the messages this tab posted, kept across its page loads. */
+const POSTED_KEY = 'nuxt-convex-module:devtools-messages'
+
+/** Expires what a closed tab leaves behind: no page is left to remove it. */
+const MESSAGE_LIFETIME = 10 * 60 * 1000
 
 /** Offline only after a first connection: a client still connecting is not down. */
 function isOffline(connection: DevtoolsConnectionSnapshot): boolean {
@@ -54,9 +61,25 @@ function onBridge(callback: (bridge: ConvexDevtoolsBridge) => void): void {
  */
 export default function setupConvexDock<Entry extends { id: string }>(ctx: DockScriptContext<Entry>): void {
   const dockId = ctx.current.entryMeta.id
-  const connectionMessage = `${dockId}:connection`
-  const queryMessage = (udfPath: string) => `${dockId}:query:${udfPath}`
+  // The dev server keeps one feed for every page. An id of this page's own keeps
+  // two windows from clearing each other's messages.
+  const pageId = `${dockId}:${Math.random().toString(36).slice(2)}`
+  const connectionMessage = `${pageId}:connection`
+  const queryMessage = (udfPath: string) => `${pageId}:query:${udfPath}`
   const actions = [{ id: 'open', label: 'Open panel', kind: 'activate' as const, activate: { dockId } }]
+
+  // Messages outlive the page that posted them, and only that page knows when
+  // they are resolved. Remove the ones from before a reload: the first snapshot
+  // below posts again whatever still fails.
+  const storage = window.sessionStorage
+  for (const id of JSON.parse(storage.getItem(POSTED_KEY) ?? '[]') as string[]) void ctx.messages.remove(id)
+  storage.removeItem(POSTED_KEY)
+  const posted = new Set<string>()
+  const post = (message: MessageInput) => {
+    posted.add(message.id)
+    storage.setItem(POSTED_KEY, JSON.stringify([...posted]))
+    void ctx.messages.add({ ...message, actions, autoDelete: MESSAGE_LIFETIME })
+  }
 
   let offline = false
   // udfPath → error message
@@ -79,9 +102,9 @@ export default function setupConvexDock<Entry extends { id: string }>(ctx: DockS
     if (isOffline(connection) === offline) return
     offline = !offline
     // One message, its level flipped: the outage reads as resolved, not gone.
-    void ctx.messages.add(offline
-      ? { id: connectionMessage, level: 'error', message: 'Convex offline', description: 'The WebSocket to the Convex deployment closed. The client keeps reconnecting.', notify: true, actions }
-      : { id: connectionMessage, level: 'success', message: 'Convex online', description: 'The WebSocket to the Convex deployment is open again.', notify: true, actions })
+    post(offline
+      ? { id: connectionMessage, level: 'error', message: 'Convex offline', description: 'The WebSocket to the Convex deployment closed. The client keeps reconnecting.', notify: true }
+      : { id: connectionMessage, level: 'success', message: 'Convex online', description: 'The WebSocket to the Convex deployment is open again.', notify: true })
     render()
   }
 
@@ -92,7 +115,7 @@ export default function setupConvexDock<Entry extends { id: string }>(ctx: DockS
     }
     for (const [udfPath, error] of next) {
       if (failing.get(udfPath) !== error) {
-        void ctx.messages.add({ id: queryMessage(udfPath), level: 'warn', message: `Query ${udfPath} failed`, description: error, actions })
+        post({ id: queryMessage(udfPath), level: 'warn', message: `Query ${udfPath} failed`, description: error })
       }
     }
     for (const udfPath of failing.keys()) {

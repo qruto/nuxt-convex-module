@@ -1,6 +1,6 @@
 // PARITY: A-11
 import { useRuntimeConfig } from 'nuxt/server'
-import { applyConvexSecurityDefaults, convexConnectSrc, convexResourceSrc, type SecurityRules } from './csp'
+import { applyConvexSecurityDefaults, convexConnectSrc, convexResourceSrc, keepRouteDefaultSrc, routesOnDefaultSrc, type SecurityRules } from './csp'
 
 /**
  * The slice of the Nitro app this plugin touches, typed locally: the hook's
@@ -28,9 +28,10 @@ export interface SecurityNitroApp {
  * config, so it need not be known at build time. `nuxt/server` is its only
  * server import, so the same file runs on Nitro 2 and Nitro 3.
  *
- * `connect-src` is tightened only in production: creating it in dev would
- * block the Vite HMR and devtools WebSockets, which run on ports `'self'`
- * doesn't cover, while nuxt-security's defaults leave the directive open.
+ * `connect-src` is created only in production: in dev that would block the Vite
+ * HMR and devtools WebSockets, which run on ports `'self'` doesn't cover, while
+ * nuxt-security's defaults leave the directive open. One the app already
+ * restricts, itself or through `default-src`, gets the Convex origins in dev too.
  * `img-src` / `media-src` are widened in dev too — nuxt-security enforces its
  * default `img-src 'self' data:` during `nuxt dev` as well, which would block
  * files served from Convex storage.
@@ -40,10 +41,10 @@ export default function convexSecurityPlugin(nitroApp: SecurityNitroApp): void {
     const global = rules['/**']
     if (!global) return
     const { url, siteUrl } = (useRuntimeConfig() as { public?: { convex?: { url?: string, siteUrl?: string } } }).public?.convex ?? {}
-    applyConvexSecurityDefaults(
-      global,
-      import.meta.dev ? [] : convexConnectSrc(url, siteUrl),
-      convexResourceSrc(url, siteUrl),
-    )
+    const connectSrc = convexConnectSrc(url, siteUrl)
+    const resourceSrc = convexResourceSrc(url, siteUrl)
+    const routes = routesOnDefaultSrc(rules)
+    applyConvexSecurityDefaults(global, connectSrc, resourceSrc, { keepOpen: import.meta.dev })
+    for (const route of routes) keepRouteDefaultSrc(route, global, connectSrc, resourceSrc)
   })
 }

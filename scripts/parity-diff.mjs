@@ -50,19 +50,19 @@ const TIERS = {
     paths: ['src/react', 'src/facepile'],
   },
   'r2': {
-    repo: 'get-convex/r2',
+    repo: 'convex/r2',
     tag: v => `v${v}`,
     // The Vue entry the port translates, and the upload helper it copies.
     paths: ['src/vue', 'src/client/upload.ts'],
   },
   'persistent-text-streaming': {
-    repo: 'get-convex/persistent-text-streaming',
+    repo: 'convex/persistent-text-streaming',
     tag: v => `v${v}`,
     // The Svelte entry the port follows, and the React one it mirrors in shape.
     paths: ['src/svelte', 'src/react'],
   },
   'convex-helpers': {
-    repo: 'get-convex/convex-helpers',
+    repo: 'convex/convex-helpers',
     tag: v => `v${v}`,
     paths: ['packages/convex-helpers/react.ts', 'packages/convex-helpers/react'],
   },

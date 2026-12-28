@@ -1,6 +1,6 @@
 // PARITY: A-11
 import { describe, expect, it } from 'vitest'
-import { applyConvexSecurityDefaults, convexConnectSrc, convexResourceSrc, type SecurityRules } from '../../src/runtime/nuxt/csp'
+import { applyConvexSecurityDefaults, convexConnectSrc, convexResourceSrc, keepRouteDefaultSrc, routesOnDefaultSrc, type SecurityRules } from '../../src/runtime/nuxt/csp'
 
 const URL = 'https://happy-otter-123.convex.cloud'
 const SITE_URL = 'https://happy-otter-123.convex.site'
@@ -217,5 +217,56 @@ describe('applyConvexSecurityDefaults', () => {
     const cspOff: SecurityRules = { headers: { contentSecurityPolicy: false } }
     applyConvexSecurityDefaults(cspOff, connectSrc, resourceSrc)
     expect((cspOff.headers as Record<string, unknown>).contentSecurityPolicy).toBe(false)
+  })
+})
+
+describe('keepRouteDefaultSrc', () => {
+  const connect = ['https://a.convex.cloud', 'wss://a.convex.cloud']
+  const resource = ['https://a.convex.cloud']
+  const global = (): SecurityRules => ({ headers: { contentSecurityPolicy: { 'connect-src': ['\'self\'', ...connect], 'media-src': ['\'self\'', ...resource] } } })
+  const route = (csp: Record<string, unknown>): SecurityRules => ({ headers: { contentSecurityPolicy: csp } })
+  const keep = (rule: SecurityRules) => {
+    for (const found of routesOnDefaultSrc({ '/page': rule })) keepRouteDefaultSrc(found, global(), connect, resource)
+  }
+
+  it('gives a route with its own default-src that list plus the Convex origins', () => {
+    const rule = route({ 'default-src': ['\'self\'', 'https://cdn.example.com'] })
+    keep(rule)
+    expect(rule).toEqual(route({
+      'default-src': ['\'self\'', 'https://cdn.example.com'],
+      'connect-src': ['\'self\'', 'https://cdn.example.com', ...connect],
+      'media-src': ['\'self\'', 'https://cdn.example.com', ...resource],
+    }))
+  })
+
+  it('leaves a route closed by default-src \'none\' closed', () => {
+    const rule = route({ 'default-src': ['\'none\''] })
+    keep(rule)
+    expect(rule).toEqual(route({ 'default-src': ['\'none\''], 'connect-src': false, 'media-src': false }))
+  })
+
+  it('leaves a directive the route sets, and a route without default-src', () => {
+    const own = route({ 'default-src': ['\'self\''], 'connect-src': ['\'self\''], 'media-src': ['\'self\''] })
+    keep(own)
+    expect(own).toEqual(route({ 'default-src': ['\'self\''], 'connect-src': ['\'self\''], 'media-src': ['\'self\''] }))
+    const plain = route({ 'img-src': ['\'self\''] })
+    keep(plain)
+    expect(plain).toEqual(route({ 'img-src': ['\'self\''] }))
+  })
+})
+
+describe('applyConvexSecurityDefaults with keepOpen', () => {
+  const connect = ['https://a.convex.cloud']
+
+  it('leaves an unrestricted connect-src unset', () => {
+    const rules: SecurityRules = { headers: { contentSecurityPolicy: {} } }
+    applyConvexSecurityDefaults(rules, connect, [], { keepOpen: true })
+    expect(rules).toEqual({ headers: { contentSecurityPolicy: {} } })
+  })
+
+  it('adds the origins to one the app restricts', () => {
+    const rules: SecurityRules = { headers: { contentSecurityPolicy: { 'default-src': ['\'self\''] } } }
+    applyConvexSecurityDefaults(rules, connect, [], { keepOpen: true })
+    expect(rules).toMatchObject({ headers: { contentSecurityPolicy: { 'connect-src': ['\'self\'', ...connect] } } })
   })
 })

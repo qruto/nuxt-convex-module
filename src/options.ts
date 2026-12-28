@@ -6,6 +6,7 @@ import { basename, dirname, isAbsolute, join, sep } from 'node:path'
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { parseEnv } from 'node:util'
+import { stripTrailingSlashes } from './runtime/nuxt/strip-trailing-slashes'
 
 /**
  * Which opt-in integrations ended up enabled — returned by
@@ -83,18 +84,6 @@ export interface ModuleOptionDiagnostics {
   authRoute: string
   /** The login path, normalised the same way. */
   loginPath: string
-}
-
-/**
- * Drop every trailing `/`. Scanned character by character rather than with
- * `/\/+$/`: that pattern is unanchored at the start, so the engine retries from
- * every position and the cost is quadratic in the length of the slash run —
- * 6.5s on a 60,000-slash input against 0.04ms here (CodeQL js/polynomial-redos).
- */
-export function stripTrailingSlashes(value: string): string {
-  let end = value.length
-  while (end > 0 && value[end - 1] === '/') end--
-  return value.slice(0, end)
 }
 
 /**
@@ -423,11 +412,28 @@ export function resolveDeploymentUrls(
   }
 }
 
+/** The deployment the running app calls: a set `NUXT_PUBLIC_CONVEX_URL` overrides `convex.url` at runtime. */
+export function runningUrl(options: { url?: string }, env: Record<string, string | undefined>): string {
+  return stripTrailingSlashes(env.NUXT_PUBLIC_CONVEX_URL || '') || resolveDeploymentUrls(options, env).url
+}
+
+/** One warning per URL variable that is set but empty: Nuxt applies it when the server starts, over the configured URL. */
+export function emptyUrlWarnings(env: Record<string, string | undefined>): string[] {
+  const warnings: string[] = []
+  for (const name of ['NUXT_PUBLIC_CONVEX_URL', 'NUXT_PUBLIC_CONVEX_SITE_URL']) {
+    if (env[name] !== '') continue
+    warnings.push(`${name} is set but empty, and replaces the configured URL when the server starts. Give it a value or unset it.`)
+  }
+  return warnings
+}
+
 /**
  * The development warning for an app that calls another deployment than the
  * one `npx convex dev` pushes its functions to. The CLI writes that deployment
- * as `CONVEX_URL`, but `convex.url` and `NUXT_PUBLIC_CONVEX_URL` win over it,
+ * as `CONVEX_URL`, but `NUXT_PUBLIC_CONVEX_URL` and `convex.url` win over it,
  * so a value left from another project or deployment points the app elsewhere.
+ * The variable comes first: Nuxt reads it again when the server starts, over
+ * whatever the config holds.
  * Every new or changed function then fails as not found, and neither the CLI
  * nor Nuxt says why.
  */
@@ -437,8 +443,8 @@ export function deploymentWarnings(
 ): string[] {
   const warnings: string[] = []
   const cliUrl = stripTrailingSlashes(env.CONVEX_URL || '')
-  const source = options.url ? '`convex.url`' : env.NUXT_PUBLIC_CONVEX_URL ? 'NUXT_PUBLIC_CONVEX_URL' : ''
-  const { url } = resolveDeploymentUrls(options, env)
+  const source = env.NUXT_PUBLIC_CONVEX_URL ? 'NUXT_PUBLIC_CONVEX_URL' : options.url ? '`convex.url`' : ''
+  const url = runningUrl(options, env)
   if (cliUrl && source && url !== cliUrl) {
     // Every override naming another deployment: removing only the one that
     // won would hand the app to the next.

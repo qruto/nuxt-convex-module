@@ -24,6 +24,7 @@ const live = gh([`repos/${repo}/rulesets`])
 const problems = []
 const files = readdirSync(dir).filter(f => f.endsWith('.json'))
 const committed = new Set()
+const bypassUnseen = []
 
 // A ruleset that exists only in GitHub is the case that matters most: rules can
 // be added in the settings page, and one that lives only there was never
@@ -95,11 +96,11 @@ for (const file of files) {
   // GitHub leaves `bypass_actors` out entirely unless the caller can write the
   // ruleset, and the weekly job's token cannot. Treating a missing field as an
   // empty list would report a difference on every single run, and everyone would
-  // learn to ignore this check. So it says it skipped instead of guessing. Run
-  // it locally as an admin (`gh auth`) before promoting a ruleset, which is when
-  // a stray bypass actor actually matters.
+  // learn to ignore this check. So it warns that it skipped them instead of
+  // guessing. Run it locally as an admin (`gh auth`) to compare them: before a
+  // release (RELEASE.md) and before promoting a ruleset.
   if (!('bypass_actors' in got)) {
-    console.log(`  · ${want.name}: bypass actors not visible to this token — run locally as an admin to compare them`)
+    bypassUnseen.push(want.name)
   }
   else {
     const actors = r => (r.bypass_actors ?? []).map(a => `${a.actor_type}:${a.bypass_mode}`).sort().join(', ')
@@ -107,6 +108,12 @@ for (const file of files) {
       problems.push(`${want.name}: bypass actors are [${actors(got)}], file says [${actors(want)}]`)
     }
   }
+}
+
+// `::warning::` puts the skip on the run's page. A plain log line in a passing
+// job is not read.
+if (bypassUnseen.length > 0) {
+  console.log(`::warning::bypass actors were not compared for ${bypassUnseen.join(', ')}: this token cannot see them. Run \`pnpm check:rulesets\` as an organization admin.`)
 }
 
 if (problems.length > 0) {

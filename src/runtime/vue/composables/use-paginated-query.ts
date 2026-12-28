@@ -12,6 +12,7 @@ import type { Infer, Value } from 'convex/values'
 import { ConvexError, compareValues, convexToJson } from 'convex/values'
 import { computed, shallowRef, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import { useConvexOrThrow } from '../client'
+import { plainArgs, throwingComputed } from '../query-values'
 import { useConvexQueries } from './use-queries'
 
 // Derive public paginated types from the canonical React integration to ensure
@@ -219,11 +220,8 @@ export function usePaginatedQuery<Query extends PaginatedQueryReference>(
  * is a stable closure that reads the *current* state at call time — the Vue
  * analog of upstream returning a fresh `loadMore` each render.
  *
- * Each field checks the internal `'Error'` variant itself (rather than going
- * through one shared throwing computed): a computed whose getter throws
- * serves its stale cached value to the next dependent read, so a shared
- * narrowing computed would surface the real error only on the first field
- * accessed. This is how the positional forms implement upstream's
+ * Each field checks the internal `'Error'` variant itself and throws it on
+ * every read (D-02). This is how the positional forms implement upstream's
  * `throwOnError: true`.
  */
 function splitToRefs<Query extends PaginatedQueryReference>(
@@ -235,9 +233,9 @@ function splitToRefs<Query extends PaginatedQueryReference>(
     return value
   }
   return {
-    results: computed(() => current().results),
-    status: computed(() => current().status),
-    isLoading: computed(() => current().isLoading),
+    results: throwingComputed(() => current().results),
+    status: throwingComputed(() => current().status),
+    isLoading: throwingComputed(() => current().isLoading),
     loadMore: (numItems: number) => {
       current().loadMore(numItems)
     },
@@ -302,21 +300,24 @@ function usePaginatedQueryInternal<Query extends PaginatedQueryReference>(
   const initialQuery = toValue(query)
   const initialRawArgs = toValue(args)
   const initialSkip = initialRawArgs === 'skip'
-  const initialArgsObject = (initialSkip ? {} : initialRawArgs) as Record<string, Value>
+  // PARITY: D-24
+  const initialArgsObject = (initialSkip ? {} : plainArgs(initialRawArgs)) as Record<string, Value>
   const { initialNumItems: initialInitialNumItems } = toValue(options)
   const state = shallowRef<UsePaginatedQueryState>(
     createInitialState(initialQuery, initialArgsObject, initialSkip, initialInitialNumItems),
   )
 
+  function readInput() {
+    const rawArgs = toValue(args)
+    const skip = rawArgs === 'skip'
+    const argsObject = (skip ? {} : plainArgs(rawArgs)) as Record<string, Value>
+    return { q: toValue(query), argsObject, skip, initialNumItems: toValue(options).initialNumItems }
+  }
+
   // Reactive queries input for useConvexQueries. Resets state whenever
   // the query name, serialized args, or skip flag change.
   const queriesInput = computed(() => {
-    const q = toValue(query)
-    const rawArgs = toValue(args)
-    const skip = rawArgs === 'skip'
-    const argsObject = (skip ? {} : rawArgs) as Record<string, Value>
-    const { initialNumItems } = toValue(options)
-
+    const { q, argsObject, skip, initialNumItems } = readInput()
     const currentState = state.value
     const needsReset
       = getFunctionName(q) !== getFunctionName(currentState.query)
@@ -334,15 +335,11 @@ function usePaginatedQueryInternal<Query extends PaginatedQueryReference>(
   const allResults = useConvexQueries(queriesInput)
 
   function resetState(): void {
-    const q = toValue(query)
-    const rawArgs = toValue(args)
-    const skip = rawArgs === 'skip'
-    const argsObject = (skip ? {} : rawArgs) as Record<string, Value>
-    const { initialNumItems } = toValue(options)
+    const { q, argsObject, skip, initialNumItems } = readInput()
     state.value = createInitialState(q, argsObject, skip, initialNumItems)
   }
 
-  return computed<UsePaginatedQueryInternalResult<PaginatedQueryItem<Query>>>(() => {
+  return throwingComputed<UsePaginatedQueryInternalResult<PaginatedQueryItem<Query>>>(() => {
     const currState = state.value
     const { initialNumItems } = toValue(options)
     const resultsObject = allResults.value
@@ -697,14 +694,17 @@ export function insertAtPosition<Query extends PaginatedQueryReference>(
     ) {
       continue
     }
-    const key = JSON.stringify(
+    // PARITY: F-15
+    // Fixes an upstream bug: `JSON.stringify` alone throws on a bigint and
+    // writes every `ArrayBuffer` as `{}`.
+    const key = JSON.stringify(convexToJson(
       Object.fromEntries(
-        Object.entries(q.args as Record<string, unknown>).map(([k, v]) => [
+        Object.entries(q.args as unknown as Record<string, Value>).map(([k, v]) => [
           k,
-          k === 'paginationOpts' ? (v as { id: unknown }).id : v,
+          k === 'paginationOpts' ? (v as { id: Value }).id : v,
         ]),
       ),
-    )
+    ))
     queryGroups[key] ??= []
     queryGroups[key].push(q)
   }
@@ -905,7 +905,7 @@ export function usePaginatedQuery_experimental<Query extends PaginatedQueryRefer
 
     // Object form is derived state → a `computed`; `reshapeToObjectForm2`
     // already returns the object union, so the `ComputedRef` type is inferred.
-    return computed(() =>
+    return throwingComputed(() =>
       reshapeToObjectForm2<Query>(internal.value, optsGetter().throwOnError ?? false),
     )
   }

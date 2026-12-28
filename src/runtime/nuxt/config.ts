@@ -1,4 +1,5 @@
 import { useRuntimeConfig } from '#imports'
+import { stripTrailingSlashes } from './strip-trailing-slashes'
 
 /**
  * Nuxt `useState` key the Better Auth server plugin stashes the SSR-prefetched
@@ -45,9 +46,11 @@ type ConvexRuntimeConfig = {
 export function getConvexRuntimeConfig(event?: unknown) {
   try {
     const config = (useRuntimeConfig as (event?: unknown) => unknown)(event) as ConvexRuntimeConfig
+    const { url, siteUrl } = config.public?.convex ?? {}
+    // An environment variable replaces the URLs the module cleaned at build time.
     return {
-      url: config.public?.convex?.url,
-      siteUrl: config.public?.convex?.siteUrl,
+      url: url && stripTrailingSlashes(url),
+      siteUrl: siteUrl && stripTrailingSlashes(siteUrl),
       authRoute: config.public?.convex?.authRoute,
     }
   }

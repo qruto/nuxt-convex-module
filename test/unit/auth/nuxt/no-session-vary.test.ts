@@ -1,7 +1,8 @@
 // PARITY: D-18
 import { describe, expect, it } from 'vitest'
-import noSessionVaryPlugin, { withCookieVary, type NoSessionResponseEvent } from '../../../../src/runtime/better-auth/nuxt/no-session-vary'
+import noSessionVaryPlugin, { withCookieVary } from '../../../../src/runtime/better-auth/nuxt/no-session-vary'
 import { NO_SESSION_CONTEXT_KEY } from '../../../../src/runtime/better-auth/nuxt/shared-render'
+import type { ResponseEvent } from '../../../../src/runtime/nuxt/private-response'
 
 // The payload is written once the page renders; a `render:response` hook can
 // still make the response cacheable after that. A response whose payload says
@@ -9,7 +10,7 @@ import { NO_SESSION_CONTEXT_KEY } from '../../../../src/runtime/better-auth/nuxt
 // it to a visitor whose request carries a session cookie.
 
 function respond(context: Record<string, unknown>, headers: Record<string, string>) {
-  let hook: ((event: NoSessionResponseEvent) => void) | undefined
+  let hook: ((event: ResponseEvent) => void) | undefined
   noSessionVaryPlugin({ hooks: { hook: (_name, fn) => hook = fn } })
   const sent = { ...headers }
   hook!({
@@ -33,7 +34,7 @@ describe('a no-session response made cacheable after it rendered', () => {
 
   it('writes Nitro 3\'s web headers too', () => {
     const headers = new Headers({ 'surrogate-control': 'max-age=600' })
-    let hook: ((event: NoSessionResponseEvent) => void) | undefined
+    let hook: ((event: ResponseEvent) => void) | undefined
     noSessionVaryPlugin({ hooks: { hook: (_name, fn) => hook = fn } })
     hook!({ context: { [NO_SESSION_CONTEXT_KEY]: true }, res: { headers } })
     expect(headers.get('vary')).toBe('Cookie')

@@ -89,7 +89,7 @@ describe('better-auth proxy', () => {
   })
 
   // Sent raw: `fetch` would fold the dot segments before they leave the test.
-  it.each(['/api/auth/../../secret', '/api/auth/%2e%2e/%2e%2e/secret'])('refuses the traversal %s without reaching the deployment', async (path) => {
+  it.each(['/api/auth/../../secret', '/api/auth/%2e%2e/%2e%2e/secret', '/api/auth/x%3f/../../../secret'])('refuses the traversal %s without reaching the deployment', async (path) => {
     stub.requests.length = 0
     const { hostname, port } = new URL(url('/'))
     const status = await new Promise<number>((resolve, reject) => {

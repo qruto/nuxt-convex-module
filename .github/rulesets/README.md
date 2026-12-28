@@ -5,13 +5,17 @@ a settings page.
 
 GitHub does not read this directory — it's a copy. `weekly.yml`'s `rulesets` job is what keeps the
 copy honest: `scripts/check-rulesets.mjs` compares every file here against the live rules and fails
-on any difference, including a ruleset that exists in GitHub but not here.
+if a rule, a target or the enforcement differs, or if a ruleset exists in GitHub but not here.
+
+The weekly job does not compare `bypass_actors`. GitHub shows them only to someone who can edit the
+ruleset, and the job's token can't, so it prints a warning instead. To compare them, run the check
+as an organization admin. [RELEASE.md](../../RELEASE.md) asks for that before each release.
 
 Without that job these files would just be a claim. They went out of date the day they were
 written, when GitHub filled in a parameter the file never mentioned.
 
 ```sh
-pnpm run check:rulesets     # needs `gh auth` or GH_TOKEN
+pnpm run check:rulesets     # needs `gh auth` or GH_TOKEN; as an admin, compares bypass actors too
 ```
 
 | File | State | What it does |

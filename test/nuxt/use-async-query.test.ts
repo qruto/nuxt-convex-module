@@ -327,3 +327,45 @@ describe('defaultAsyncQueryKey', () => {
       .toBe('convex:tasks:list:"skip"')
   })
 })
+
+describe('useAsyncQuery after its args move on', () => {
+  it('drops the fetched value of the args before', async () => {
+    const client = testClient()
+    seed(client, { arg: 'a' }, { x: 1 })
+    const args = ref<{ arg: string } | 'skip'>({ arg: 'a' })
+    const { mounted, result } = await mountAsyncQuery(client, () => useAsyncQuery(queryRef, args, { key: 'async-query:moved' }))
+    await result
+    expect(result.data.value).toStrictEqual({ x: 1 })
+
+    args.value = { arg: 'b' }
+    await nextTick()
+    expect(result.data.value).toBeUndefined()
+    expect(result.status.value).toBe('pending')
+
+    args.value = 'skip'
+    await nextTick()
+    expect(result.data.value).toBeUndefined()
+    expect(result.status.value).toBe('idle')
+
+    mounted.unmount()
+    await client.close()
+  })
+
+  it('keeps it with live: false, until refresh', async () => {
+    const client = testClient()
+    seed(client, { arg: 'a' }, { x: 1 })
+    seed(client, { arg: 'b' }, { x: 2 })
+    const args = ref({ arg: 'a' })
+    const { mounted, result } = await mountAsyncQuery(client, () => useAsyncQuery(queryRef, args, { key: 'async-query:moved-once', live: false }))
+    await result
+
+    args.value = { arg: 'b' }
+    await nextTick()
+    expect(result.data.value).toStrictEqual({ x: 1 })
+    await result.refresh()
+    expect(result.data.value).toStrictEqual({ x: 2 })
+
+    mounted.unmount()
+    await client.close()
+  })
+})

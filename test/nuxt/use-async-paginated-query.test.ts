@@ -129,6 +129,29 @@ describe('useAsyncPaginatedQuery', () => {
     await client.close()
   })
 
+  it('loadMore asks for the page after the live one', async () => {
+    const client = testClient()
+    const watchQuery = vi.spyOn(client, 'watchQuery')
+    const key = 'async-paginated:load-more'
+    const { mounted, result } = await mount(
+      client,
+      () => useAsyncPaginatedQuery(queryRef, {}, { initialNumItems: 1, key }),
+      { key, page: [{ _id: '1', body: 'from the server' }], isDone: false },
+    )
+    await result
+    seedPage(client, subscribedArgs(watchQuery), [{ _id: '1', body: 'live' }], false)
+    await nextTick()
+    expect(result.status.value).toBe('CanLoadMore')
+
+    result.loadMore(3)
+    await nextTick()
+    expect(result.status.value).toBe('LoadingMore')
+    expect(watchQuery.mock.calls.at(-1)![1]).toMatchObject({ paginationOpts: { numItems: 3, cursor: 'next' } })
+
+    mounted.unmount()
+    await client.close()
+  })
+
   it('reports an exhausted server page and no rows while nothing has loaded', async () => {
     const client = testClient()
     const key = 'async-paginated:exhausted'
@@ -281,5 +304,51 @@ describe('useAsyncPaginatedQuery', () => {
       .toBe('convex:paginated:messages:list:{"channel":"a"}:20')
     expect(defaultAsyncPaginatedQueryKey('messages:list', 'skip', 20))
       .toBe('convex:paginated:messages:list:"skip":20')
+  })
+})
+
+describe('useAsyncPaginatedQuery and its server page', () => {
+  it('keeps it through a browser refresh, and loadMore waits for the live page', async () => {
+    const client = testClient()
+    const key = 'async-paginated:refresh'
+    const { mounted, result } = await mount(
+      client,
+      () => useAsyncPaginatedQuery(queryRef, {}, { initialNumItems: 2, key }),
+      { key, page: [{ _id: '1', body: 'server' }], isDone: false },
+    )
+    await result
+    await result.refresh()
+    expect(result.results.value.map(r => r.body)).toStrictEqual(['server'])
+    expect(() => result.loadMore(2)).not.toThrow()
+
+    mounted.unmount()
+    await client.close()
+  })
+
+  it('does not bring it back when the live query fails later', async () => {
+    const client = testClient()
+    const watchQuery = vi.spyOn(client, 'watchQuery')
+    const key = 'async-paginated:late-error'
+    const { mounted, result } = await mount(
+      client,
+      () => useAsyncPaginatedQuery(queryRef, {}, { initialNumItems: 2, key }),
+      { key, page: [{ _id: '1', body: 'server' }], isDone: true },
+    )
+    await result
+    const args = subscribedArgs(watchQuery)
+    seedPage(client, args, [{ _id: '2', body: 'live' }], true)
+    await nextTick()
+    expect(result.results.value.map(r => r.body)).toStrictEqual(['live'])
+
+    void client.mutation(mutationRef, {}, {
+      optimisticUpdate: localStore => localStore.setQuery(queryRef, args, new Error('boom') as never),
+    })
+    await nextTick()
+    expect(result.error.value?.message).toBe('boom')
+    expect(result.results.value).toStrictEqual([])
+    expect(() => result.loadMore(2)).not.toThrow()
+
+    mounted.unmount()
+    await client.close()
   })
 })

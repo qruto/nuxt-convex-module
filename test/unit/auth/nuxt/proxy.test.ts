@@ -1,5 +1,6 @@
 // PARITY: A-14
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { resetNuxtRuntimeConfigForTests, setNuxtRuntimeConfigForTests } from '../../../helpers/nuxt-imports'
 
 // The proxy is three lines; both matter. It must hand the site URL to
 // convexBetterAuthNuxt's own resolution (runtime config → env) instead of
@@ -16,10 +17,13 @@ const proxy = (await import('../../../../src/runtime/better-auth/nuxt/proxy')).d
 // router's `**` match, which Nitro 2 takes from the raw path.
 const event = (method: string, path = '/api/auth/get-session') => ({
   req: new Request(`https://app.test${path}`, { method }),
-  context: { params: { _: path.replace(/^\/api\/auth\//, '').split('?')[0] } },
+  context: { params: { _: path.replace(/^\/api\/auth\//, '').split(/\?|%3f/i)[0] } },
 }) as never
 
 describe('auth proxy handler', () => {
+  beforeAll(() => setNuxtRuntimeConfigForTests({ app: { baseURL: '/' } } as never))
+  afterAll(() => resetNuxtRuntimeConfigForTests())
+
   beforeEach(() => {
     convexBetterAuthNuxt.mockClear()
     handler.mockClear()
@@ -40,7 +44,7 @@ describe('auth proxy handler', () => {
   // Nitro 2 routes the raw path and the handler forwards the normalised one, so a
   // dot-segment path that matches /api/auth/** would be sent to the site
   // origin as /secret — any HTTP action on the deployment, through this app.
-  it.each(['/api/auth/../../secret', '/api/auth/%2e%2e/%2e%2e/secret', '/api/auth/..%5c..%5csecret', '/api/auth/./get-session'])('%s is refused with 400', async (path) => {
+  it.each(['/api/auth/../../secret', '/api/auth/%2e%2e/%2e%2e/secret', '/api/auth/..%5c..%5csecret', '/api/auth/./get-session', '/api/auth/x%3f/../../../secret'])('%s is refused with 400', async (path) => {
     await expect(proxy(event('GET', path))).rejects.toMatchObject({ status: 400 })
     expect(convexBetterAuthNuxt).not.toHaveBeenCalled()
   })

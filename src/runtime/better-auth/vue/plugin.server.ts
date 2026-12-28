@@ -5,7 +5,9 @@ import { ConvexClientKey } from '../../vue/client'
 import { CONVEX_INITIAL_TOKEN_KEY, closeAfterRender } from '../../nuxt/config'
 import { convexBetterAuthNuxt } from '../nuxt/server'
 import { ConvexAuthStateKey, type ConvexAuthState } from '../../vue/auth/index'
-import { CACHING_HEADERS, isSharedRender, NO_SESSION_CONTEXT_KEY, type RenderContext } from '../nuxt/shared-render'
+import { markPrivateResponse } from '../../nuxt/private-response'
+import { stripTrailingSlashes } from '../../nuxt/strip-trailing-slashes'
+import { CACHING_HEADERS, isSharedRender, isStoredForEveryone, NO_SESSION_CONTEXT_KEY, type RenderContext } from '../nuxt/shared-render'
 import { BetterAuthTokenStoreKey, createBetterAuthTokenStore, hasSessionCookie, NO_SESSION_KEY, seedInitialToken } from './token-store'
 
 /**
@@ -28,9 +30,10 @@ export async function prefetchAuthToken(
       // (`window.__NUXT__`), and any `preloadAuthQuery` data rides the same
       // payload — so this response body carries a per-user secret. Forbid
       // shared/browser caching by default so an authenticated page can never
-      // be replayed to a different user from a CDN or proxy. Set early enough
-      // that a route with stricter needs can still override it.
+      // be replayed to a different user from a CDN or proxy. The mark keeps
+      // it so when the page or a route rule sets a caching header later.
       cacheControl.value = 'private, no-store'
+      markPrivateResponse(event)
     }
     return true
   }
@@ -78,7 +81,7 @@ export default defineNuxtPlugin({
     // The WebSocket is opened lazily on first subscription — `usePreloadedQuery`
     // and `usePreloadedAuthQuery` short-circuit on the server, so no
     // subscriptions are created during SSR.
-    const url = useRuntimeConfig().public.convex.url
+    const url = stripTrailingSlashes(useRuntimeConfig().public.convex.url || '')
     const ssrClient = url ? new ConvexClientClass(url) : undefined
     if (ssrClient) {
       nuxtApp.vueApp.provide(ConvexClientKey, ssrClient)
@@ -100,8 +103,10 @@ export default defineNuxtPlugin({
     // A prerendered page has no visitor, so there is no session to prefetch:
     // skip the per-route Better Auth round-trip (and, with no site URL, the
     // per-route warning). The payload is the same either way — a null token.
+    // PARITY: A-22
+    // Nor on a page stored for every visitor: the browser asks for its own.
     const event = useRequestEvent()
-    if (event && !import.meta.prerender) {
+    if (event && !import.meta.prerender && !isStoredForEveryone(event)) {
       // Taken before the await: the Nuxt context it needs is gone after it.
       const cacheControl = useResponseHeader('Cache-Control')
       const noSession = useState<boolean>(NO_SESSION_KEY, () => false)

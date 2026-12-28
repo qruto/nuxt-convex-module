@@ -4,6 +4,7 @@ import type { Value } from 'convex/values'
 import { jsonToConvex } from 'convex/values'
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
 import { useConvexQueries, type RequestForQueries } from './composables/use-queries'
+import { throwingComputed } from './query-values'
 
 /**
  * The preloaded query payload, which should be passed to a client component
@@ -62,7 +63,7 @@ export function usePreloadedQuery<Query extends FunctionReference<'query'> | Fun
 
   const result = useReactiveQuery(query, args)
 
-  return computed(() =>
+  return throwingComputed(() =>
     result.value === undefined ? preloadedResult.value : result.value,
   )
 }
@@ -125,7 +126,7 @@ export function useReactiveQuery<Query extends FunctionReference<'query'> | Func
 
   // Mirrors `useQuery`: errors throw on read and propagate to the nearest
   // `errorCaptured` boundary.
-  return computed(() => {
+  return throwingComputed(() => {
     const r = allResults.value.query as FunctionReturnType<Query> | undefined | Error
     if (r instanceof Error) throw r
     return r

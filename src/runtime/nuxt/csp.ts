@@ -74,12 +74,14 @@ export function convexResourceSrc(url?: string, siteUrl?: string): string[] {
  * fight the defaults, and the Convex origins are always present. That covers a
  * directive the user left to `default-src`, whose places carry over. A user who sets
  * `contentSecurityPolicy: false` (CSP disabled) is left untouched, as is a rule
- * set with nothing to add (no Convex URL).
+ * set with nothing to add (no Convex URL). With `keepOpen`, a `connect-src`
+ * nothing restricts yet stays unset.
  */
 export function applyConvexSecurityDefaults(
   rules: SecurityRules,
   connectSrc: string[],
   resourceSrc: string[],
+  options: { keepOpen?: boolean } = {},
 ): void {
   if (connectSrc.length === 0 && resourceSrc.length === 0) return
   if (rules.headers === false) return
@@ -92,9 +94,61 @@ export function applyConvexSecurityDefaults(
   }
   const csp = headers.contentSecurityPolicy
 
-  tightenDirective(csp, 'connect-src', ['\'self\''], connectSrc)
+  if (!options.keepOpen || sourcesOf(csp['connect-src']) || sourcesOf(csp['default-src'])) {
+    tightenDirective(csp, 'connect-src', ['\'self\''], connectSrc)
+  }
   tightenDirective(csp, 'img-src', ['\'self\'', 'data:'], resourceSrc)
   tightenDirective(csp, 'media-src', ['\'self\''], resourceSrc)
+}
+
+/** A route's `default-src` stands in for these: nothing the app wrote for the route sets them. */
+interface DefaultSrcRoute {
+  csp: Record<string, unknown>
+  names: Array<'connect-src' | 'media-src'>
+}
+
+/**
+ * The routes whose own `default-src` covers `connect-src` or `media-src`.
+ * nuxt-security merges every rule that matches a route, so a directive the app
+ * set on a broader rule, `/**` included, is the one in charge and is left out.
+ * Read before {@link applyConvexSecurityDefaults} writes to `/**`.
+ */
+export function routesOnDefaultSrc(rules: Record<string, SecurityRules>): DefaultSrcRoute[] {
+  const covers = (broader: string, route: string) =>
+    broader === route || (broader.endsWith('/**') && `${route}/`.startsWith(broader.slice(0, -2)))
+  return Object.entries(rules).flatMap(([route, rule]) => {
+    const csp = cspOf(rule)
+    if (route === '/**' || !csp || !sourcesOf(csp['default-src'])) return []
+    const matching = Object.keys(rules).filter(other => covers(other, route)).map(other => cspOf(rules[other]!))
+    const names = (['connect-src', 'media-src'] as const).filter(name => matching.every(other => other?.[name] === undefined))
+    return [{ csp, names }]
+  })
+}
+
+/**
+ * Keep a route's own `default-src` in charge of `connect-src` and `media-src`.
+ * Writing those two on `/**` ended the browser's fallback on every route, so a
+ * route that sets `default-src` without them would get the global sources
+ * instead of its own. Each is written from the route's places plus the Convex
+ * origins; under `'none'` it is left out of that route's header, which falls
+ * back to `default-src`.
+ */
+export function keepRouteDefaultSrc(
+  { csp, names }: DefaultSrcRoute,
+  global: SecurityRules,
+  connectSrc: string[],
+  resourceSrc: string[],
+): void {
+  for (const name of names) {
+    const additions = name === 'connect-src' ? connectSrc : resourceSrc
+    if (additions.length === 0 || !sourcesOf(cspOf(global)?.[name])) continue
+    csp[name] = sourcesOf(csp['default-src'])!.includes('\'none\'') ? false : uniq([...inheritedSources(csp), ...additions])
+  }
+}
+
+function cspOf(rules: SecurityRules): Record<string, unknown> | undefined {
+  const csp = rules.headers ? rules.headers.contentSecurityPolicy : undefined
+  return csp || undefined
 }
 
 /**

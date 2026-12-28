@@ -31,12 +31,13 @@ import { ConvexHttpClient } from 'convex/browser'
 import { makeFunctionReference } from 'convex/server'
 import { computed, inject } from 'vue'
 import { CONVEX_INITIAL_TOKEN_KEY } from '../../nuxt/config'
+import { markPrivateResponse } from '../../nuxt/private-response'
 import { ConvexAuthStateKey, createScopedConvexAuthState, type ConvexAuthState } from '../../vue/auth/index'
 import { ConvexClientKey } from '../../vue/client'
 import type { AuthSignInApi } from '../upstream/browser/ambientSignInClient'
 import { oauth } from '../upstream/methods/oauth/client'
 import { provideAuth, useSessionWatcher } from '../vue/client'
-import { routerReplaceUrl } from '../vue/router'
+import { afterDeferredRoute, routerReplaceUrl } from '../vue/router'
 import { CONVEX_AUTH_ROUTE } from './route'
 import type { ConvexAuthNuxtContext } from './server'
 
@@ -96,13 +97,17 @@ export default defineNuxtPlugin({
     const initialToken = useState<string | null>(CONVEX_INITIAL_TOKEN_KEY, () => null)
     const isAuthenticatedFunctionName = useState<string | null>(IS_AUTHENTICATED_KEY, () => null)
     if (import.meta.server) {
-      const refreshed = (useRequestEvent()?.context as { convexAuth?: ConvexAuthNuxtContext } | undefined)?.convexAuth
-      if (refreshed) {
+      const event = useRequestEvent()
+      const refreshed = (event?.context as { convexAuth?: ConvexAuthNuxtContext } | undefined)?.convexAuth
+      if (event && refreshed) {
         initialToken.value = refreshed.token
         isAuthenticatedFunctionName.value = refreshed.isAuthenticatedFunctionName
         // The page carries this visitor's token, so no cache may hand it to
-        // another one.
-        if (refreshed.token) useResponseHeader('Cache-Control').value = 'private, no-store'
+        // another one, whatever the page or a route rule sets later.
+        if (refreshed.token) {
+          useResponseHeader('Cache-Control').value = 'private, no-store'
+          markPrivateResponse(event)
+        }
       }
     }
 
@@ -173,10 +178,14 @@ export default defineNuxtPlugin({
       onMounted: (start) => {
         // A page the server did not render has nothing to hydrate, and its
         // route middleware waits for the session.
-        if (!nuxtApp.isHydrating) return start()
-        const stop = nuxtApp.hook('app:suspense:resolve', () => {
-          stop()
-          start()
+        if (!nuxtApp.isHydrating || !nuxtApp.payload.serverRendered) return start()
+        // Registered from `app:created`, after the router's own handler, which
+        // restores the query of a prerendered page on the same hook.
+        nuxtApp.hook('app:created', () => {
+          const stop = nuxtApp.hook('app:suspense:resolve', () => {
+            stop()
+            afterDeferredRoute(router, start)
+          })
         })
       },
       // The app lives as long as the page does.

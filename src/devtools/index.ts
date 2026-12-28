@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
-import { extname, resolve, sep } from 'node:path'
+import nodePath, { extname } from 'node:path'
 import type { Nuxt } from '@nuxt/schema'
 import { addDevServerHandler, runWithNuxtContext, type Resolver } from '@nuxt/kit'
 import type { ModuleCustomTab, NuxtDevtoolsInfo, NuxtDevtoolsServerContext } from '@nuxt/devtools-kit/types'
@@ -26,6 +26,21 @@ const CONTENT_TYPES: Record<string, string> = {
 }
 
 /**
+ * The file a request path names inside the panel's folder, or undefined when it
+ * points outside it. `root` comes from `@nuxt/kit`'s resolver, which writes
+ * forward slashes on Windows too, so it is resolved to the platform's own form
+ * before the two are compared.
+ *
+ * Exported for tests, which pass `path.win32`.
+ * @internal
+ */
+export function resolvePanelFile(root: string, path: string, { resolve, sep } = nodePath): string | undefined {
+  const base = resolve(root)
+  const file = resolve(base, `.${path === '' || path === '/' ? '/index.html' : path}`)
+  return file.startsWith(base + sep) ? file : undefined
+}
+
+/**
  * Serve one file of the built panel. A dev-server handler is mounted at its own
  * route, so the panel is reachable whatever the app's `baseURL`; `req.url` is
  * the full URL on every server builder. Never cached, as sirv's dev mode did:
@@ -47,11 +62,11 @@ export async function servePanel(request: Request, root: string): Promise<Respon
     return new Response(null, { status: 400 })
   }
   if (path.startsWith(DEVTOOLS_UI_ROUTE)) path = path.slice(DEVTOOLS_UI_ROUTE.length)
-  const file = resolve(root, `.${path === '' || path === '/' ? '/index.html' : path}`)
   // A `..` segment or an absolute path never reaches past the panel's folder.
-  const stats = file.startsWith(root + sep) ? await stat(file).catch(() => undefined) : undefined
-  if (!stats?.isFile()) return new Response(null, { status: 404 })
-  // fallow-ignore-next-line security-sink -- `file` stays inside the panel's folder, checked above; verified 2026-11-10
+  const file = resolvePanelFile(root, path)
+  const stats = file ? await stat(file).catch(() => undefined) : undefined
+  if (!file || !stats?.isFile()) return new Response(null, { status: 404 })
+  // fallow-ignore-next-line security-sink -- `file` stays inside the panel's folder, checked by `resolvePanelFile`; verified 2026-12-28
   return new Response(request.method === 'HEAD' ? null : await readFile(file), {
     headers: {
       'content-type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',

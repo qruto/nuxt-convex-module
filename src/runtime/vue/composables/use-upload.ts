@@ -142,6 +142,9 @@ export interface VueUpload {
    *
    * Resolves to `null` (instead of throwing) if the upload fails or is called
    * outside the browser — inspect {@link VueUpload.error} for the reason.
+   *
+   * A call made while another upload is in flight uploads its file too;
+   * `progress` then follows the later one.
    */
   upload: (file: Blob) => Promise<StorageId | null>
   /** `true` while an upload is in flight. */
@@ -152,7 +155,7 @@ export interface VueUpload {
   error: Readonly<Ref<Error | null>>
   /** The storage id from the most recent successful upload, or `null`. */
   storageId: Readonly<Ref<StorageId | null>>
-  /** Abort the in-flight upload, if any. */
+  /** Abort every upload in flight. */
   cancel: () => void
   /** Reset `progress`, `error`, and `storageId` back to their initial values. */
   reset: () => void
@@ -211,7 +214,9 @@ export function useUpload(
   const progress = ref(0)
   const error = shallowRef<Error | null>(null)
   const storageId = shallowRef<StorageId | null>(null)
-  let controller: AbortController | null = null
+  // One per upload in flight. The refs show the upload started last.
+  const inFlight = new Set<AbortController>()
+  let latest: AbortController | undefined
 
   async function upload(file: Blob): Promise<StorageId | null> {
     if (typeof XMLHttpRequest === 'undefined') {
@@ -221,7 +226,9 @@ export function useUpload(
       return null
     }
 
-    controller = new AbortController()
+    const controller = new AbortController()
+    inFlight.add(controller)
+    latest = controller
     isUploading.value = true
     progress.value = 0
     error.value = null
@@ -233,12 +240,12 @@ export function useUpload(
         file,
         signal: controller.signal,
         onProgress: (value) => {
-          progress.value = value
+          if (latest === controller) progress.value = value
           options.onProgress?.(value)
         },
       })
       storageId.value = id
-      progress.value = 1
+      if (latest === controller) progress.value = 1
       await options.onSuccess?.(id, file)
       return id
     }
@@ -249,13 +256,13 @@ export function useUpload(
       return null
     }
     finally {
-      isUploading.value = false
-      controller = null
+      inFlight.delete(controller)
+      isUploading.value = inFlight.size > 0
     }
   }
 
   function cancel(): void {
-    controller?.abort()
+    for (const controller of inFlight) controller.abort()
   }
 
   function reset(): void {

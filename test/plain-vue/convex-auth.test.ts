@@ -1,6 +1,7 @@
 import type { TokenBundle } from '@convex-dev/auth'
 import { AuthClient, InMemoryStorage, JWT_STORAGE_KEY, REFRESH_TOKEN_STORAGE_KEY, type SpaAuthApi } from '@convex-dev/auth/browser'
 import { flushPromises, mount } from '@vue/test-utils'
+import { ConvexHttpClient } from 'convex/browser'
 import { anyApi, makeFunctionReference } from 'convex/server'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { type ComputedRef, defineComponent, h, inject, nextTick, provide, ref, shallowRef, watch } from 'vue'
@@ -46,6 +47,10 @@ function bundle(n: number): TokenBundle {
     userId: 'user-1',
   }
 }
+
+/** An access token of `session`, unsigned. */
+const accessToken = (session: string, iat = 1) =>
+  `header.${btoa(JSON.stringify({ sub: session, iat }))}.signature`
 
 function makeClient(authApi: Partial<SpaAuthApi> = {}, storage = new InMemoryStorage()) {
   const client = new AuthClient({
@@ -109,6 +114,7 @@ const mountBare = <T>(useValue: () => T) => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
   vi.mocked(useQuery).mockReset()
 })
 
@@ -201,6 +207,19 @@ describe('Vue bindings', () => {
     expect(token).toBe('access-1')
   })
 
+  // PARITY: F-19
+  it('authVersion changes with the session, not with a refresh of it', async () => {
+    const { client } = makeClient()
+    const { result } = mountAuth(client, useAuthValues)
+    await flushPromises()
+    await result.child.actions.setSession({ ...bundle(1), accessToken: accessToken('session-1') })
+    const first = result.auth.authVersion()
+    await result.child.actions.setSession({ ...bundle(2), accessToken: accessToken('session-1', 2) })
+    expect(result.auth.authVersion()).toBe(first)
+    await result.child.actions.setSession({ ...bundle(3), accessToken: accessToken('session-2') })
+    expect(result.auth.authVersion()).not.toBe(first)
+  })
+
   it('signOut revokes on the server and clears consumers', async () => {
     const signOut = vi.fn(async (rt: string) => {
       expect(rt).toBe('refresh-1')
@@ -250,9 +269,9 @@ describe('useSessionWatcher', () => {
   const isAuthenticatedRef = makeFunctionReference<'query'>('auth:isAuthenticated') as never
 
   /** A client hydrated as signed-in, with a spy on the server sign-out. */
-  function makeAuthenticatedClient() {
+  function makeAuthenticatedClient(token = 'access-1') {
     const storage = new InMemoryStorage()
-    storage.setItem(`${JWT_STORAGE_KEY}_${SUFFIX}`, 'access-1')
+    storage.setItem(`${JWT_STORAGE_KEY}_${SUFFIX}`, token)
     storage.setItem(`${REFRESH_TOKEN_STORAGE_KEY}_${SUFFIX}`, 'refresh-1')
     const signOut = vi.fn(async () => {})
     const { client } = makeClient({ signOut }, storage)
@@ -309,6 +328,20 @@ describe('useSessionWatcher', () => {
 
     expect(watcher.auth().isAuthenticated()).toBe(false)
     expect(signOut).toHaveBeenCalledTimes(1)
+  })
+
+  // PARITY: F-20
+  it('keeps a new session stored just before the old one is reported gone', async () => {
+    const { client, signOut } = makeAuthenticatedClient(accessToken('session-1'))
+    const watcher = mountWatcher(client, { convexAuthenticated: true, hasLiveSession: true })
+    await flushPromises()
+
+    await client.setSession({ ...bundle(2), accessToken: accessToken('session-2') })
+    watcher.hasLiveSession.value = false
+    await flushPromises()
+
+    expect(signOut).not.toHaveBeenCalled()
+    expect(watcher.auth().isAuthenticated()).toBe(true)
   })
 
   it('stays signed in while the server reports the session live', async () => {
@@ -462,7 +495,7 @@ describe('provideConvexAuth ambient sign-ins', () => {
   // `history.replaceState`, its next navigation writes the callback params
   // back into history.
   it('replaces the URL through the app\'s router, without its base', () => {
-    const router = { replace: vi.fn(), options: { history: { base: '/app' } } }
+    const router = { replace: vi.fn(), options: { history: { base: '/app', location: '/' } }, currentRoute: { value: { query: {} } } }
     let replaceUrl: ((url: string) => void) | undefined
     const probe = [{ id: 'probe', setup: (ctx: { replaceUrl: (url: string) => void }) => void (replaceUrl = ctx.replaceUrl) }]
     vi.mocked(useQuery).mockReturnValue({ value: undefined } as ComputedRef<undefined>)
@@ -484,6 +517,40 @@ describe('provideConvexAuth ambient sign-ins', () => {
     mountProvider({ ambientSignIns: [{ id: 'probe', setup: ctx => void (replaceUrl = ctx.replaceUrl) }] })
     replaceUrl!(`${window.location.origin}/welcome?keep=1`)
     expect(window.location.pathname + window.location.search).toBe('/welcome?keep=1')
+  })
+
+  // PARITY: F-21
+  it.each([
+    { meanwhile: 'another sign-in keeps the newer session', access: 'access-2', refresh: 'refresh-2' },
+    { meanwhile: 'a sign-out stays signed out', access: null, refresh: null },
+  ])('a refresh that returns after $meanwhile', async ({ access, refresh }) => {
+    const storage = new InMemoryStorage()
+    storage.setItem(`${JWT_STORAGE_KEY}_${SUFFIX}`, 'access-1')
+    storage.setItem(`${REFRESH_TOKEN_STORAGE_KEY}_${SUFFIX}`, 'refresh-1')
+    let answer!: (result: unknown) => void
+    vi.spyOn(ConvexHttpClient.prototype, 'mutation').mockReturnValue(new Promise((resolve) => {
+      answer = resolve
+    }) as never)
+    const client = makeConvexClient()
+    let fetchToken!: (options: { forceRefreshToken: boolean }) => Promise<string | null | undefined>
+    vi.spyOn(client, 'setAuth').mockImplementation((fetch) => {
+      fetchToken = fetch as typeof fetchToken
+    })
+    mountProvider({ client, storage })
+    await flushPromises()
+
+    // happy-dom has no Web Locks.
+    vi.stubGlobal('navigator', { onLine: true })
+    const refreshed = fetchToken({ forceRefreshToken: true })
+    await flushPromises()
+    for (const [key, value] of [[JWT_STORAGE_KEY, access], [REFRESH_TOKEN_STORAGE_KEY, refresh]] as const) {
+      if (value) storage.setItem(`${key}_${SUFFIX}`, value)
+      else storage.removeItem(`${key}_${SUFFIX}`)
+    }
+    answer({ kind: 'rotated', tokens: { ...bundle(1), accessToken: 'access-1b', refreshToken: 'refresh-1b' } })
+
+    await expect(refreshed).resolves.toBe(access)
+    expect(storage.getItem(`${REFRESH_TOKEN_STORAGE_KEY}_${SUFFIX}`)).toBe(refresh)
   })
 
   // PARITY: D-23

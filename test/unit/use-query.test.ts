@@ -117,3 +117,13 @@ describe.skip('useQuery typing', () => {
     useQuery(argsQuery, _arg === null ? null : { _arg: 1 })
   })
 })
+
+// PARITY: D-02
+test('a failed query throws on every read, not only the first', () => {
+  const error = new Error('server rejected the query')
+  const { result, stop } = runWithThrowingWatch(error, () => useQueryImpl(argsQuery, { _arg: 'asdf' }))
+
+  expect(() => result.value).toThrow(error)
+  expect(() => result.value).toThrow(error)
+  stop()
+})
