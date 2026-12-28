@@ -127,10 +127,10 @@ overrides:
   'svgo>css-what': ^8.1.0
   'svgo>css-select': ^7.0.0
   # listhen@1.10.1 (Nitro's dev server) asks for node-forge ^1.4.0, which pnpm
-  # keeps at 1.4.3 even under a targeted update. 1.4.4 reads multi-prime RSA
-  # keys correctly. A patch release inside the existing range. Remove when
-  # listhen's floor resolves 1.4.4 on its own.
-  'listhen>node-forge': ^1.4.4
+  # keeps at 1.4.4 even under a targeted update. 1.5.0 applies X.509 name
+  # constraints to SmtpUTF8Mailbox names. Inside the existing range. Remove when
+  # listhen's floor resolves 1.5.0 on its own.
+  'listhen>node-forge': ^1.5.0
   # @tiptap/pm@3.29.2 (same docus editor) asks for prosemirror-view ^1.41.9,
   # which pnpm keeps at 1.42.2 — in range for the paste-handling XSS fixed in
   # 1.42.3. A patch release inside the existing range. Remove when @tiptap/pm
