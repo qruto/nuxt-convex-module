@@ -110,6 +110,7 @@ it('gives each server render a session ID of its own where Node has a sessionSto
     vi.unstubAllGlobals()
   }
   expect(ids[0]).toEqual(expect.any(String))
+  expect(ids[1]).toEqual(expect.any(String))
   expect(ids[1]).not.toBe(ids[0])
   expect(stored.size).toBe(0)
 })

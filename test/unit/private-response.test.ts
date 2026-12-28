@@ -60,6 +60,17 @@ describe('a response marked private', () => {
     expect([response.headers.get('cache-control'), await response.text()]).toEqual(['private, no-store', 'proxied'])
   })
 
+  it('covers the headers a handler passes to `writeHead`', async () => {
+    const server = createServer((req, res) => {
+      markPrivateResponse({ context: {}, node: { req, res } } as { context: object })
+      res.writeHead(203, { 'Cache-Control': 'public, max-age=60', 'x-kept': '1' }).end()
+    }).listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const { status, headers } = await fetch(`http://127.0.0.1:${(server.address() as AddressInfo).port}`)
+    server.close()
+    expect([status, headers.get('cache-control'), headers.get('x-kept')]).toEqual([203, 'private, no-store', '1'])
+  })
+
   it('leaves an unmarked response alone', () => {
     const event = nodeEvent({ 'cache-control': 'public, max-age=60' })
     send(event)
@@ -82,5 +93,11 @@ describe('isStoredForEveryone', () => {
     expect(isStoredForEveryone(rules({ cache: { maxAge: 60 } }, 'POST'))).toBe(false)
     expect(isStoredForEveryone(rules({ cache: { maxAge: 60, varies: ['Cookie'] } }))).toBe(false)
     expect(isStoredForEveryone({ context: { cache: { options: { varies: ['cookie'] } } } })).toBe(false)
+  })
+
+  it('is true when the host stores by path what Nitro caches per visitor', () => {
+    const cache = { maxAge: 60, varies: ['cookie'] }
+    expect(isStoredForEveryone(rules({ isr: 60, cache }))).toBe(true)
+    expect(isStoredForEveryone({ context: { _nitro: { routeRules: { isr: 60, cache } }, cache: { options: cache } } })).toBe(true)
   })
 })

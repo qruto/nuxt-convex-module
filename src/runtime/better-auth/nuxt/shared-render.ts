@@ -75,16 +75,18 @@ export interface StoredRouteEvent {
  * stored by the host after Nitro has finished, cookies and all.
  *
  * Rules cache only `GET` and `HEAD`. A cache that varies on `Cookie` keeps
- * one entry per visitor, so its responses may be personal.
+ * one entry per visitor, so its responses may be personal, unless an `isr` or
+ * `prerender` rule has the host store them by path as well.
  *
  * @internal
  */
 export function isStoredForEveryone({ req, context }: StoredRouteEvent): boolean {
   const { _nitro, cache } = context as { _nitro?: { routeRules?: Record<string, unknown> }, cache?: { options?: unknown } }
-  if (cache) return !variesOnCookie(cache.options)
-  if (!['GET', 'HEAD'].includes(req?.method ?? 'GET')) return false
   const { isr, prerender, swr, cache: rule } = _nitro?.routeRules ?? {}
-  return Boolean(isr || prerender || (rule ? !variesOnCookie(rule) : swr))
+  const read = ['GET', 'HEAD'].includes(req?.method ?? 'GET')
+  if (read && (isr || prerender)) return true
+  if (cache) return !variesOnCookie(cache.options)
+  return read && Boolean(rule ? !variesOnCookie(rule) : swr)
 }
 
 function variesOnCookie(options: unknown): boolean {

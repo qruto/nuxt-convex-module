@@ -61,9 +61,18 @@ export function markPrivateResponse(event: { context: object }): void {
   if (res && writeHead) {
     res.writeHead = (...args) => {
       if (!res.headersSent) keepPrivate(event as ResponseEvent)
+      // Headers passed here win over the ones set before.
+      const own = args.at(-1)
+      if (own && typeof own === 'object' && !Array.isArray(own)) args[args.length - 1] = withPrivateCaching(own)
       return writeHead.apply(res, args)
     }
   }
+}
+
+/** `headers` with every caching header replaced. */
+function withPrivateCaching(headers: object): Record<string, unknown> {
+  const caching: readonly string[] = CACHING_HEADERS
+  return Object.fromEntries(Object.entries(headers).map(([name, value]) => [name, caching.includes(name.toLowerCase()) ? PRIVATE : value]))
 }
 
 /** Replace every caching header set so far. */
