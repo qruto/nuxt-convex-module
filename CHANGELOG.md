@@ -37,6 +37,19 @@
 
 - Deploy only on purpose ([#236](https://github.com/qruto/nuxt-convex-module/pull/236))
 
+### ⬆️ Upgrading from 0.17.0
+
+No name, option or default changed, so there is nothing to rename. These behave differently:
+
+- **A page stored for every visitor renders signed out.** On a route with an `swr`, `isr`, `cache` or `prerender` rule the server no longer reads the session, so one visitor's token cannot reach the next. The browser loads the session after hydration. A `cache` rule with `varies: ['cookie']` still renders signed in. Under any other of these rules, the `convex-auth` middleware sends everyone to the login page, so take the rule off a guarded page. See [auth tokens in SSR payloads](https://nuxt-convex-module.dev/getting-started/security#auth-tokens-in-ssr-payloads).
+- **`private, no-store` is final.** Every response that carries a visitor's token or sets their session cookies is sent with it. A caching header that the page or a route rule sets is replaced.
+- **`?ott=` is reserved in an app with Better Auth.** It leaves the URL before the router starts. Give a query parameter of your own another name.
+- **With Convex Auth's cookie sessions, a sign-in waits for a token refresh already under way.** The two used to overwrite each other's cookies.
+- **`useAsyncQuery` no longer falls back to the first load.** `data` is empty after the args change, until the new query answers. It is also empty when a live query fails after it had a value, and `error` has the failure. With `live: false`, `data` still keeps the fetched value until `refresh()`, unless the args are `'skip'`.
+- **With Better Auth's `jwtCache`, `isAuthenticated()` on the server costs one request.** It asks the deployment before it answers `true`, where it used to trust the cookie.
+
+`@convex-dev/auth` 2.x now installs with npm next to the module. The optional `@convex-dev/rate-limiter` peer is `>=0.3.2 <0.6.0`; it was `>=0.5.0 <0.6.0`, which npm refused.
+
 ### ❤️ Contributors
 
 - Slava Razum ([@slavarazum](https://github.com/slavarazum))
