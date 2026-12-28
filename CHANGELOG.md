@@ -1,5 +1,46 @@
 # Changelog
 
+## v0.17.1
+
+[compare changes](https://github.com/qruto/nuxt-convex-module/compare/v0.17.0...v0.17.1)
+
+### 🩹 Fixes
+
+- Keep sessions out of caches, URLs and logs, and fix stale query state ([#240](https://github.com/qruto/nuxt-convex-module/pull/240))
+
+#### Rate Limiter
+
+- Accept the rate limiter that Convex Auth brings ([#241](https://github.com/qruto/nuxt-convex-module/pull/241))
+
+#### Auth
+
+- Keep one visitor's session and data from reaching the next ([#243](https://github.com/qruto/nuxt-convex-module/pull/243))
+
+### 📖 Documentation
+
+#### Skills
+
+- Bring the upstream-parity skill in line with PARITY.md ([#237](https://github.com/qruto/nuxt-convex-module/pull/237))
+- Ask before logging in to Convex, instead of never ([#238](https://github.com/qruto/nuxt-convex-module/pull/238))
+
+### 🏡 Chore
+
+#### Dependencies
+
+- Update node-forge to 1.5.0 ([#242](https://github.com/qruto/nuxt-convex-module/pull/242))
+
+#### Dev dependencies
+
+- Bump the all-non-major group across 1 directory with 4 updates ([#233](https://github.com/qruto/nuxt-convex-module/pull/233))
+
+#### Website
+
+- Deploy only on purpose ([#236](https://github.com/qruto/nuxt-convex-module/pull/236))
+
+### ❤️ Contributors
+
+- Slava Razum ([@slavarazum](https://github.com/slavarazum))
+
 ## v0.17.0
 
 [compare changes](https://github.com/qruto/nuxt-convex-module/compare/v0.16.1...v0.17.0)
