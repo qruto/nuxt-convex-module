@@ -1570,7 +1570,10 @@ upstream change is noticed:
 
 **Move a peer range everywhere it is stated.** A range lives in `package.json`'s
 `peerDependencies`, the [`STABILITY.md`](./STABILITY.md) table and the installation page's
-range table; `test/docs/docs-contract.test.ts` holds the last two to the first. A `convex` floor
+range table; `test/docs/docs-contract.test.ts` holds the last two to the first. A range also has to
+accept the version another peer depends on, or npm refuses to install the two together:
+`@convex-dev/auth` 2.1 brings `@convex-dev/rate-limiter` 0.3. `test/unit/package-contract.test.ts` checks
+that. A `convex` floor
 also moves in `website/package.json`, `templates/starter` and `examples/playground`. A range
 held by an add-on's own peer has a Dependabot ignore too: `@convex-dev/better-auth@0.13.1` peers
 `better-auth >=1.7.25 <1.8.0`, and `.github/dependabot.yml` holds Dependabot below 1.8. Both
