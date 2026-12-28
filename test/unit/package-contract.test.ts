@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { upstreamBaselines } from '../../website/app/utils/upstream-baselines'
@@ -117,6 +117,41 @@ describe('range evaluator', () => {
 describe('peer dependencies', () => {
   const peers = Object.entries(manifest.peerDependencies)
 
+  // Some peers bring another one as a dependency of their own, in an older
+  // line than the one developed against here: @convex-dev/auth 2.1 has
+  // @convex-dev/rate-limiter 0.3. pnpm links that copy next to the dependent.
+  const broughtByPeers = peers.flatMap(([dependent]) => {
+    const folder = realpathSync(fileURLToPath(new URL(`node_modules/${dependent}`, root)))
+    const { dependencies = {} } = JSON.parse(readFileSync(`${folder}/package.json`, 'utf8')) as { dependencies?: Record<string, string> }
+    const siblings = folder.slice(0, -dependent.length)
+    return Object.keys(dependencies).filter(name => name in manifest.peerDependencies).map((name) => {
+      const path = `${siblings}${name}`
+      return { dependent, name, path, version: (JSON.parse(readFileSync(`${path}/package.json`, 'utf8')) as { version: string }).version }
+    })
+  })
+
+  // npm refuses to install the two together otherwise (ERESOLVE), even when
+  // the app never uses the second one.
+  it.each(broughtByPeers)('accepts the $name $version that $dependent brings', ({ name, version }) => {
+    expect(satisfies(version, manifest.peerDependencies[name]!)).toBe(true)
+  })
+
+  it('useRateLimit computes the same with the rate limiter that @convex-dev/auth brings', async () => {
+    const { path } = broughtByPeers.find(({ name }) => name === '@convex-dev/rate-limiter')!
+    const { exports } = JSON.parse(readFileSync(`${path}/package.json`, 'utf8')) as { exports: { '.': { default: string } } }
+    const brought = await import(/* @vite-ignore */ `${path}/${exports['.'].default}`) as typeof import('@convex-dev/rate-limiter')
+    const own = await import('@convex-dev/rate-limiter')
+    const now = 1_000_000
+    for (const kind of ['token bucket', 'fixed window'] as const) {
+      const config = { kind, rate: 10, period: 60_000, capacity: 20 }
+      for (const count of [0, 1, 25]) {
+        const state = { value: 5, ts: now - 90_000 }
+        expect(brought.calculateRateLimit(state, config, now, count)).toEqual(own.calculateRateLimit(state, config, now, count))
+      }
+    }
+    expect(brought.isRateLimitError).toBeTypeOf('function')
+  })
+
   it.each(peers)('%s: the installed version satisfies the declared range', (pkg, range) => {
     const version = installedVersion(pkg)
     expect(version, `${pkg} is declared a peer but is not installed`).toBeDefined()
@@ -144,10 +179,11 @@ describe('peer dependencies', () => {
 
   // The drift this catches: bumping the devDependency to a new minor and
   // leaving the peer floor on the old one. The floor should not sit below the
-  // major/minor the repository actually develops against.
+  // major/minor the repository actually develops against, or the version
+  // another peer brings, which the tests above hold.
   it.each(peers)('%s: the peer floor is not stale against the devDependency', (pkg, range) => {
     if (PROVIDED_BY_NUXT.has(pkg)) return
-    const dev = manifest.devDependencies[pkg]!
+    const dev = broughtByPeers.find(({ name }) => name === pkg)?.version ?? manifest.devDependencies[pkg]!
     const devFloor = parts(dev.replace(/^[\^~><= ]*/, ''))
     const floorComparator = range.trim().split(/\s+/)[0]!
     const floor = parts(COMPARATOR.exec(floorComparator)![2]!)
@@ -160,7 +196,7 @@ describe('peer dependencies', () => {
 
     expect(
       stale,
-      `peerDependencies["${pkg}"] is "${range}" but devDependencies pins "${dev}" — `
+      `peerDependencies["${pkg}"] is "${range}" but this repository builds against "${dev}" — `
       + `raise the peer floor to match, or the port claims support for a line it never builds against`,
     ).toBe(false)
   })

@@ -72,7 +72,7 @@ and `convex` is optional, needed only by the integration it powers:
 | `@convex-dev/persistent-text-streaming` | `>=0.3.0 <0.4.0` |
 | `@convex-dev/presence` | `>=0.4.0 <0.5.0` |
 | `@convex-dev/r2` | `>=0.11.0 <0.12.0` |
-| `@convex-dev/rate-limiter` | `>=0.5.0 <0.6.0` |
+| `@convex-dev/rate-limiter` | `>=0.3.2 <0.6.0` |
 | `@convex-dev/auth` | `^2.0.0` |
 | `@simplewebauthn/browser` | `^14.0.0` |
 | `@clerk/vue` | `^2.0.0` |
