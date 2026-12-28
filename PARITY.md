@@ -1119,7 +1119,8 @@ exchange to one route is the additive mitigation. Without it, an exchange warns,
 - **Why** · a Nuxt route rule (`swr`, `isr`, `cache`, `prerender`) can store a page whatever it read, and Nitro's
   cached handler keeps `event.context`, so one visitor's token or refreshed cookies could reach the next. Such a
   response is produced signed out, and the browser loads its own session after hydration. A cache that varies on
-  `Cookie` holds one entry per visitor and is left alone. Any other response that carries a token or sets a session
+  `Cookie` holds one entry per visitor and is left alone, unless an `isr` or `prerender` rule has the host store the
+  page by path too. Any other response that carries a token or sets a session
   cookie is marked and sent `private, no-store`, after the page and the route rules have set their own caching
   headers. A handler that sends its response itself, such as a proxy or a redirect, is covered through `writeHead`.
 
