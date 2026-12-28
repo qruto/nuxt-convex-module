@@ -82,8 +82,12 @@ jobs:
   # never mentioned. Both have already happened here.
   #
   # Scorecard above notices that branch protection exists. This notices that it
-  # stopped matching what was reviewed: a rule removed, a parameter changed, a
-  # bypass actor added, or a whole ruleset that exists only in the settings page.
+  # stopped matching what was reviewed: a rule removed, a parameter changed, or a
+  # whole ruleset that exists only in the settings page.
+  #
+  # It cannot see bypass actors: GitHub shows those only to a token that can
+  # write the ruleset. The script warns that it skipped them, and RELEASE.md has
+  # an admin run it before each release.
   #
   # It only reads. Fixing a difference is a decision for a person.
   rulesets:
@@ -137,6 +141,9 @@ jobs:
   # It reuses one issue rather than opening a new one every Monday, so a couple
   # of ignored weeks do not bury the first report.
   #
+  # `cancelled` counts too: that is the result of a job that ran into its
+  # `timeout-minutes`.
+  #
   # `issues: write` on a job that checks nothing out and installs nothing — the
   # same reason CI keeps its Codecov credential in a job of its own.
   report:
@@ -145,7 +152,7 @@ jobs:
       - osv
       - rulesets
       - links
-    if: ${{ always() && contains(needs.*.result, 'failure') }}
+    if: ${{ always() && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -168,9 +175,12 @@ jobs:
           # `--label` is no good either: it matches nothing until the label
           # exists, and the way that fails is by opening a second issue every
           # Monday.
+          #
+          # The author is matched too: anyone can open an issue with this title,
+          # and could then edit or close it.
           existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
-            --json number,title \
-            --jq '[.[] | select(.title == "ci: weekly drift")][0].number // empty')
+            --json number,title,author \
+            --jq '[.[] | select(.title == "ci: weekly drift" and .author.login == "app/github-actions")][0].number // empty')
           if [ -n "$existing" ]; then
             gh issue comment --repo "$GITHUB_REPOSITORY" "$existing" --body "$body"
           else

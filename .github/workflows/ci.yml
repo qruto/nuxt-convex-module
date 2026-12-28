@@ -30,14 +30,18 @@ on:
 # tag a commit whose ci run was cancelled, so that commit could never be
 # released.
 #
-# So every run that is not a pull request's gets a group of its own (`head_ref`
-# is empty there). Sharing one group per branch was not enough, even without
+# A pull request is keyed on its own ref, `refs/pull/<number>/merge`. Its branch
+# name would not do: two forks can both use `patch-1`, and a group is shared by
+# the whole repository.
+#
+# Every run that is not a pull request's gets a group of its own, its run id.
+# Sharing one group per branch was not enough, even without
 # `cancel-in-progress`: a group keeps one running and one pending run, and a
 # newer pending run cancels the older one. Four merges within two minutes left
 # the middle two without a CI run: each was cancelled before any job started
 # (#110 and #116, 2026-10-30).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # No permissions by default. Each job asks for what it needs.
@@ -84,7 +88,13 @@ jobs:
               - 'test/**'
               # Website code that test/unit imports.
               - 'website/shared/**'
+              - 'website/convex/**'
+              - 'website/server/middleware/**'
               - 'website/app/utils/upstream-baselines.ts'
+              # Files the unit and nuxt tests read from disk.
+              - 'PARITY.md'
+              - 'typedoc.json'
+              - 'website/content/3.components/1.index.md'
               - 'scripts/**'
               - 'examples/**'
               - 'templates/**'
@@ -604,21 +614,25 @@ jobs:
         with:
           persist-credentials: false
 
+      # Into a folder of its own, so nothing in the artifact can replace a file
+      # of the checkout, `.git/config` included. Inside the workspace, because
+      # `hashFiles` below looks nowhere else.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: coverage
+          path: coverage-artifact
 
       # Only when there is a report. Vitest writes none when a test fails
       # (`coverage.reportOnFailure` is off). A failure in the e2e steps alone
       # still leaves the unit tests' report, uploaded before them.
       - name: Upload coverage reports to Codecov
-        if: ${{ hashFiles('coverage/lcov.info') != '' }}
+        if: ${{ hashFiles('coverage-artifact/coverage/lcov.info') != '' }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           use_oidc: true
           slug: qruto/nuxt-convex-module
           disable_search: true
-          files: coverage/lcov.info
+          files: coverage-artifact/coverage/lcov.info
 
       # Run times, failures and flaky-test detection. Runs even when tests
       # fail, which is when it matters.
@@ -635,7 +649,7 @@ jobs:
           report_type: test_results
           slug: qruto/nuxt-convex-module
           disable_search: true
-          files: test-report.junit.xml
+          files: coverage-artifact/test-report.junit.xml
 
   # The one required status check, and the only name the branch ruleset knows.
   # Every job above reports into it, so adding, renaming or splitting a job never
@@ -676,7 +690,7 @@ jobs:
   # (the `pack` smoke tests install the newest of each), and a failed scheduled
   # run only emails whoever last edited the cron. File it on weekly.yml's drift
   # issue instead; see the `report` job there for why an issue, and why it is
-  # matched by exact title.
+  # matched by exact title and author.
   report:
     needs: all-checks
     if: ${{ always() && github.event_name == 'schedule' && needs.all-checks.result == 'failure' }}
@@ -692,8 +706,8 @@ jobs:
         run: |
           body=$(printf 'ci (scheduled): a required job failed\n\n%s\n' "$RUN_URL")
           existing=$(gh issue list --repo "$GITHUB_REPOSITORY" --state open --limit 100 \
-            --json number,title \
-            --jq '[.[] | select(.title == "ci: weekly drift")][0].number // empty')
+            --json number,title,author \
+            --jq '[.[] | select(.title == "ci: weekly drift" and .author.login == "app/github-actions")][0].number // empty')
           if [ -n "$existing" ]; then
             gh issue comment --repo "$GITHUB_REPOSITORY" "$existing" --body "$body"
           else

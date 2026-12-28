@@ -47,6 +47,31 @@ run('Type resolution (arethetypeswrong)', 'pnpm', [
   'internal-resolution-error',
 ])
 
+// That rule covers every specifier, so the same report is read again for the
+// ones that are not a `#` alias. An import that does not resolve in a shipped
+// declaration silently becomes `any` in the app. `node10` is skipped, as
+// `esm-only` does.
+//
+// `.` is a known exception under `node16`: the two passkey declarations carry an
+// `import(".")` that TypeScript wrote. It resolves under `bundler`, which Nuxt
+// and Vite apps use.
+const report = JSON.parse(execFileSync(
+  'pnpm',
+  ['exec', 'attw', tarball, '--profile', 'esm-only', '--ignore-rules', 'internal-resolution-error', '--format', 'json'],
+  { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 },
+))
+const unresolved = report.analysis.problems.filter(({ kind, resolutionOption, moduleSpecifier }) =>
+  kind === 'InternalResolutionError'
+  && resolutionOption !== 'node10'
+  && !moduleSpecifier.startsWith('#')
+  && !(resolutionOption === 'node16' && moduleSpecifier === '.'))
+if (unresolved.length > 0) {
+  for (const { fileName, moduleSpecifier, resolutionOption } of unresolved) {
+    console.error(`  ✗ ${fileName} imports "${moduleSpecifier}", which does not resolve (${resolutionOption})`)
+  }
+  process.exit(1)
+}
+
 // Contents. `pnpm pack` runs prepack, and `dev:prepare` before it symlinks
 // dist/runtime at src/runtime — so a build that silently did not happen would
 // ship TypeScript sources instead of declarations.
@@ -339,10 +364,13 @@ try {
   // changes +4.9 KB): 864.1 KB in 232 files, so the ceiling moves to 875 KB /
   // 235 files. Convex Auth 2.1's magic-link and Discord composables add two
   // runtime files (+10.4 KB, 4 files): 874.6 KB in 236 files, so the ceiling
-  // moves to 885 KB / 240 files.
+  // moves to 885 KB / 240 files. The private-response guard, the one-time-token
+  // plugin and five small helpers shared by the composables add seven runtime
+  // files (+19.4 KB with the fixes around them, 14 files): 885.2 KB in 248
+  // files, so the ceiling moves to 895 KB / 250 files.
   console.log('── Size ───────────────────────────────────────')
-  const MAX_BYTES = 885_000
-  const MAX_FILES = 240
+  const MAX_BYTES = 895_000
+  const MAX_FILES = 250
   let bytes = 0
   let count = 0
   for (const entry of readdirSync(pkgRoot, { recursive: true, withFileTypes: true })) {

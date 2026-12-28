@@ -240,16 +240,6 @@ jobs:
             exit 1
           fi
 
-      # The release notes are the top section of the CHANGELOG.md this ref
-      # already carries, reviewed on the release pull request. Read out of the
-      # checkout of the ref being released, so a re-stage describes its tag and
-      # not whatever main has moved on to — and read before the install, so
-      # nothing that runs during it can touch the text that ends up on the
-      # Release page. The tarball and the SBOM are products of that code by
-      # nature; the notes need not be.
-      - name: Write the release notes
-        run: awk '/^## /{n++} n==1 && !/^## /' CHANGELOG.md > release-notes.md
-
       - name: Install pnpm, node & dependencies
         uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
         with:
@@ -292,13 +282,11 @@ jobs:
           pnpm --filter nuxt-convex-module sbom --sbom-format cyclonedx --prod \
             > "nuxt-convex-module-$VERSION.cdx.json"
 
-      - name: Upload the release assets
+      - name: Upload the SBOM
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: release-assets
-          path: |
-            nuxt-convex-module-*.cdx.json
-            release-notes.md
+          name: sbom
+          path: nuxt-convex-module-*.cdx.json
           retention-days: 1
           if-no-files-found: error
 
@@ -320,9 +308,12 @@ jobs:
   # that fails to be created stops the run before anything reaches npm — and
   # the environment asks once, not once per job.
   #
-  # Everything it can touch came out of `build` as an artifact: no checkout, no
-  # install, no build, no Node. `gh` comes from the runner image, and pnpm is
-  # the one pinned executable. Attested here, not in `build`: signing needs
+  # The tarball and the SBOM come out of `build` as artifacts, the release notes
+  # from the tag through GitHub's API: no checkout, no install, no build, no
+  # Node. `gh` comes from the runner image, and pnpm is the one pinned
+  # executable. The artifacts stay in a directory where pnpm never runs, because
+  # pnpm executes a `.pnpmfile.mjs` it finds in its working directory, and
+  # `build` runs dependency code that could have added one. Attested here, not in `build`: signing needs
   # `id-token: write`, and `build` is the job that runs the dependency code,
   # so it holds no credential at all.
   #
@@ -388,11 +379,28 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: tarball
+          path: ${{ runner.temp }}/release
 
-      - name: Download the release assets
+      - name: Download the SBOM
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: release-assets
+          name: sbom
+          path: ${{ runner.temp }}/release
+
+      # `build` uploads exactly two files. Anything else means that something in
+      # that job changed the artifacts, so stop before using them.
+      - name: Refuse unexpected files
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          cd "$RUNNER_TEMP/release"
+          expected=$(printf '%s\n' "./nuxt-convex-module-$VERSION.cdx.json" "./nuxt-convex-module-$VERSION.tgz")
+          found=$(find . -mindepth 1 | LC_ALL=C sort)
+          if [ "$found" != "$expected" ]; then
+            echo "::error::The artifacts from \`build\` do not hold exactly the tarball and the SBOM of $VERSION."
+            printf 'expected:\n%s\nfound:\n%s\n' "$expected" "$found"
+            exit 1
+          fi
 
       # Both files are subjects of one attestation: what a consumer installs,
       # and what it says is inside. Skipped on a dry run, which has no tag to
@@ -403,8 +411,8 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: |
-            nuxt-convex-module-*.tgz
-            nuxt-convex-module-*.cdx.json
+            ${{ runner.temp }}/release/nuxt-convex-module-*.tgz
+            ${{ runner.temp }}/release/nuxt-convex-module-*.cdx.json
 
       # The attestation is fetched back from GitHub and checked against the
       # files before anything is published: a signature that cannot be verified
@@ -415,7 +423,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for file in nuxt-convex-module-*.tgz nuxt-convex-module-*.cdx.json; do
+          for file in "$RUNNER_TEMP"/release/*; do
             for attempt in 1 2 3 4 5 6; do
               gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" && continue 2
               echo "$file: attestation not verifiable yet (attempt $attempt) — retrying in 10s."
@@ -434,6 +442,11 @@ jobs:
       # publication leaves behind, so a draft is deleted and made again rather
       # than mistaken for the finished Release — immutability starts at
       # publication, and `gh release delete` leaves the tag.
+      #
+      # The notes are the top section of the tag's own CHANGELOG.md, reviewed on
+      # the release pull request. They are read from the tag here and not in
+      # `build`, where dependency code could rewrite them, and not from main, so a
+      # re-stage describes its tag.
       #
       # `--verify-tag` stops gh inventing a tag if `tag`'s push did not land.
       # The Release it creates is immutable and carries GitHub's own
@@ -454,14 +467,17 @@ jobs:
             echo "Release v$VERSION is an unfinished draft from an earlier attempt — recreating it."
             gh release delete "v$VERSION" --repo "$GITHUB_REPOSITORY" --yes
           fi
-          tarball=$(ls nuxt-convex-module-*.tgz)
+          gh api "repos/$GITHUB_REPOSITORY/contents/CHANGELOG.md?ref=refs/tags/v$VERSION" \
+            -H 'Accept: application/vnd.github.raw' > "$RUNNER_TEMP/changelog.md"
+          awk '/^## /{n++} n==1 && !/^## /' "$RUNNER_TEMP/changelog.md" > "$RUNNER_TEMP/release-notes.md"
+          tarball="$RUNNER_TEMP/release/nuxt-convex-module-$VERSION.tgz"
           cp "$BUNDLE" "$tarball.sigstore.json"
           gh release create "v$VERSION" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --title "v$VERSION" \
-            --notes-file release-notes.md \
-            "$tarball" "$tarball.sigstore.json" "nuxt-convex-module-$VERSION.cdx.json"
+            --notes-file "$RUNNER_TEMP/release-notes.md" \
+            "$tarball" "$tarball.sigstore.json" "$RUNNER_TEMP/release/nuxt-convex-module-$VERSION.cdx.json"
 
       # npm puts the tarball in a queue. It becomes installable only after a
       # maintainer approves it with 2FA:
@@ -476,20 +492,30 @@ jobs:
       # `--provenance` is explicit on purpose. Without it pnpm treats a failed
       # attestation as a warning and stages anyway. With it, no attestation means
       # no release.
+      #
+      # Run from a new, empty directory, so pnpm finds no `.pnpmfile.mjs`,
+      # `.npmrc` or workspace file to load.
       - name: Stage the release on npm
         if: env.DRY_RUN != 'true'
-        run: pnpm stage publish ./nuxt-convex-module-*.tgz --provenance
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          cd "$(mktemp -d)"
+          pnpm stage publish "$RUNNER_TEMP/release/nuxt-convex-module-$VERSION.tgz" --provenance
 
       # `--dry-run` stops before any upload, but after the OIDC token has been
       # minted and exchanged. So a rehearsal proves npm's Trusted Publisher still
       # matches on repository, workflow filename and environment. pnpm only warns
       # when that exchange fails, so this step turns the warning into a failure —
       # otherwise a green dry run would prove nothing. Sigstore is not reached in
-      # a dry run.
+      # a dry run. An empty directory again, for the reason above.
       - name: Rehearse the publish (dry run)
         if: env.DRY_RUN == 'true'
+        env:
+          VERSION: ${{ needs.tag.outputs.version }}
         run: |
-          if ! output=$(pnpm stage publish ./nuxt-convex-module-*.tgz --provenance --dry-run 2>&1); then
+          cd "$(mktemp -d)"
+          if ! output=$(pnpm stage publish "$RUNNER_TEMP/release/nuxt-convex-module-$VERSION.tgz" --provenance --dry-run 2>&1); then
             printf '%s\n' "$output"
             exit 1
           fi

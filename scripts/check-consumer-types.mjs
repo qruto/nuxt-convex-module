@@ -54,6 +54,32 @@ writeFileSync(
   }, null, 2)}\n`,
 )
 
+// Nuxt's configs set `skipLibCheck`, so TypeScript reports nothing inside a
+// broken declaration: its types become `any`, and the app's correct calls still
+// pass. These calls are wrong on purpose. Against `any` they stop being errors,
+// and TypeScript then reports the unused `@ts-expect-error`.
+//
+// The second half reads every entry that needs no optional peer, and fails on an
+// export that is `any`.
+const entries = ['client', 'vue', 'server', 'app', 'presence/client']
+writeFileSync(
+  join(appDir, 'app', 'consumer-types.ts'),
+  `import { api } from '#convex/api'
+${entries.map((entry, i) => `import type * as entry${i} from 'nuxt-convex-module/${entry}'`).join('\n')}
+
+export async function wrongCalls() {
+  const { data } = await useAsyncQuery(api.messages.list, {})
+  // @ts-expect-error -- a message has no such field
+  void data.value?.[0]?.notAField
+  // @ts-expect-error -- \`body\` is a string
+  void useMutation(api.messages.send)({ body: 1 })
+}
+
+type AnyExports<M> = { [K in keyof M]: 0 extends 1 & M[K] ? K : never }[keyof M]
+export const anyExports: [${entries.map((_, i) => `AnyExports<typeof entry${i}>`).join(', ')}] extends never[] ? true : false = true
+`,
+)
+
 const run = (label, file, args) => step(label, file, args, { cwd: appDir })
 
 console.log(`check:consumer-types: ${appDir}\n`)
