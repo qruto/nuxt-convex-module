@@ -24,8 +24,9 @@ export default defineNuxtPlugin({
 
       const bridge = createConvexDevtoolsBridge(client)
 
-      // Better Auth provides its auth state at the app level; Clerk/Auth0
-      // provide at component level, invisible from here — the panel shows
+      // Better Auth and Convex Auth's cookie sessions provide their auth state
+      // at the app level; Clerk, Auth0 and `provideConvexAuth()` provide at
+      // component level, invisible from here — the panel shows
       // adapter presence (via server RPC) with state "unavailable" for those.
       const auth = nuxtApp.vueApp.runWithContext(() => inject(ConvexAuthStateKey, undefined))
       if (auth) {

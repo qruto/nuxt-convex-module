@@ -262,6 +262,9 @@ export function useUploadQueue<TData = undefined>(
   // Runs not yet finished. An item reads `success` while its `onItemSuccess`
   // still runs, so the item counts alone can't say the queue has settled.
   let running = 0
+  // Runs whose item `remove()` took out: counted out there, so one that never
+  // settles can't hold back `onComplete` for the rest.
+  const removed = new Set<AbortController>()
   // `clear()` starts a new generation; runs it cut off count apart, so one
   // that never settles can't hold back `onComplete` for the files after it.
   let generation = 0
@@ -366,7 +369,10 @@ export function useUploadQueue<TData = undefined>(
       fail(item, caught, signal)
     }
     finally {
-      if (own !== generation) {
+      if (removed.delete(controller)) {
+        pump()
+      }
+      else if (own !== generation) {
         // Cut off by `clear()`: once its last run is done, a queue still empty
         // hears it ended. Files queued since report for themselves.
         if (--cutOff === 0 && items.value.length === 0) options.onComplete?.([])
@@ -375,15 +381,15 @@ export function useUploadQueue<TData = undefined>(
         running--
         // A retry started from `onItemError` holds a controller of its own by now.
         if (controllers.get(item.id) === controller) controllers.delete(item.id)
-        if (pendingCount.value === 0 && running === 0) {
-          options.onComplete?.(items.value)
-        }
-        // A cancelled run starts nothing: the queued items wait for `enqueue` or `retry`.
-        else if (!signal.aborted) {
-          pump()
-        }
+        completeOrPump()
       }
     }
+  }
+
+  /** Report a settled queue, or start what is waiting. After `cancel()` the queued items are `held`. */
+  function completeOrPump(): void {
+    if (pendingCount.value === 0 && running === 0) options.onComplete?.(items.value)
+    else pump()
   }
 
   function enqueue(files: EnqueueInput, ...[data]: EnqueueData<TData>): void {
@@ -416,13 +422,21 @@ export function useUploadQueue<TData = undefined>(
   }
 
   function remove(id: string): void {
-    controllers.get(id)?.abort()
-    controllers.delete(id)
+    const controller = controllers.get(id)
+    const unsettled = controller !== undefined || items.value.some(item => item.id === id && item.status === 'pending')
+    if (controller) {
+      removed.add(controller)
+      running--
+      controller.abort()
+      controllers.delete(id)
+    }
     afterDone.delete(id)
     resend.delete(id)
     items.value = items.value.filter(item => item.id !== id)
-    // The removed run, aborted, starts nothing: its slot goes to the next item here.
-    pump()
+    // A removed run's slot goes to the next item. Removing a finished item
+    // does not report completion again.
+    if (unsettled) completeOrPump()
+    else pump()
   }
 
   function retry(id?: string): void {

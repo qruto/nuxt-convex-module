@@ -168,6 +168,7 @@ describe('with Better Auth and nuxt-security declared (auto-detected)', () => {
     const plugins = r.options.plugins.map(p => (typeof p === 'string' ? p : p.src))
     expect(plugins.some(p => /runtime\/better-auth\/vue\/plugin\.client(?:\.[cm]?[jt]s)?$/.test(p))).toBe(true)
     expect(plugins.some(p => /runtime\/better-auth\/vue\/plugin\.server(?:\.[cm]?[jt]s)?$/.test(p))).toBe(true)
+    expect(plugins.some(p => /runtime\/better-auth\/nuxt\/one-time-token\.client(?:\.[cm]?[jt]s)?$/.test(p))).toBe(true)
     expect(plugins.some(p => /runtime\/vue\/plugin(?:\.[cm]?[jt]s)?$/.test(p))).toBe(false)
   })
 
@@ -182,6 +183,7 @@ describe('with Better Auth and nuxt-security declared (auto-detected)', () => {
 
   it('registers the nuxt-security CSP plugin', () => {
     // (The codegen watch registers only in dev — see codegen-watch.test.ts.)
+    expect(r.options.nitro.plugins?.some(p => /runtime\/nuxt\/private-response(?:\.[cm]?[jt]s)?$/.test(p ?? ''))).toBe(true)
     expect(r.options.nitro.plugins?.some(p => /runtime\/nuxt\/security(?:\.[cm]?[jt]s)?$/.test(p ?? ''))).toBe(true)
   })
 
@@ -434,8 +436,9 @@ describe('with Convex Auth', () => {
       const middleware = r.options.serverHandlers.find(h => h.middleware)
       expect(JSON.stringify(middleware?.handler)).toMatch(/runtime\/convex-auth\/nuxt\/proxy/)
       for (const rules of [r.options.routeRules, r.options.nitro.routeRules]) {
-        expect(rules?.['/api/_convex/auth/**']).toMatchObject({ cache: false, prerender: false })
+        expect(rules?.['/api/_convex/auth/**']).toMatchObject({ cache: false, isr: false, prerender: false })
       }
+      expect(r.options.nitro.plugins?.some(p => /runtime\/nuxt\/private-response(?:\.[cm]?[jt]s)?$/.test(p ?? ''))).toBe(true)
     })
 
     it('registers the convex-auth and convex-auth-guest route middleware', () => {

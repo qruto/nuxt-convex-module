@@ -13,10 +13,10 @@
  *
  * @module convex-auth/client
  */
-import type { ConvexAuthApi } from '@convex-dev/auth'
-import { AuthClient, defaultStorage, type TokenStorage } from '@convex-dev/auth/browser'
+import type { ConvexAuthApi, TokenBundle } from '@convex-dev/auth'
+import { AuthClient, defaultStorage, JWT_STORAGE_KEY, REFRESH_TOKEN_STORAGE_KEY, type TokenStorage } from '@convex-dev/auth/browser'
 import { ConvexHttpClient } from 'convex/browser'
-import { computed, defineComponent, h, inject, type ComputedRef, type PropType } from 'vue'
+import { computed, defineComponent, h, inject, onMounted, onScopeDispose, provide, type ComputedRef, type PropType } from 'vue'
 import type { ConvexAuthState } from '../../vue/auth/index'
 import { provideConvexWithAuth } from '../../vue/auth/index'
 import { useConvexOrThrow, type ConvexVueClient } from '../../vue/client'
@@ -29,7 +29,7 @@ import {
   useSessionWatcher,
   type ConvexAuthActionsContextType,
 } from './client'
-import { routerReplaceUrl, useAppRouter } from './router'
+import { afterDeferredRoute, routerReplaceUrl, useAppRouter } from './router'
 
 export type { ConvexAuthApi, TokenBundle } from '@convex-dev/auth'
 export type { TokenStorage } from '@convex-dev/auth/browser'
@@ -133,15 +133,32 @@ export function provideConvexAuth(options: ConvexAuthProviderOptions): ConvexAut
   // refresh path below), so the response carries the full token bundle for
   // `setSession` to persist. The same object serves the setups of the
   // methods here and, via provideAuth below, the composables of the methods.
+  const router = useAppRouter()
   const signInApi: AuthSignInApi = {
     mutation: (fn, args) => client.mutation(fn, args),
     action: (fn, args) => client.action(fn, args),
   }
-  const authClient = new AuthClient({
+  const authClient: AuthClient = new AuthClient({
     mode: 'spa',
     authApi: {
-      refreshSession: refreshToken =>
-        httpClient.mutation(api.refreshSession, { refreshToken }),
+      // PARITY: F-21
+      // Fixes an upstream bug: a refresh that returns after another sign-in
+      // stored its session would write the old session over it.
+      refreshSession: async (refreshToken) => {
+        // Upstream marks `AuthClient.storage` `@internal`: the published types
+        // leave it out, and the client has it at runtime.
+        const { storage: tokens } = authClient as unknown as { storage: { get: (key: string) => Promise<string | null> | string | null } }
+        const stored = () => tokens.get(REFRESH_TOKEN_STORAGE_KEY)
+        const wasStored = (await stored()) === refreshToken
+        const result = await httpClient.mutation(api.refreshSession, { refreshToken })
+        const current = await stored()
+        if (!wasStored || current === refreshToken) return result
+        const accessToken = await tokens.get(JWT_STORAGE_KEY)
+        return current && accessToken
+          // The client reads only these two of the bundle.
+          ? { kind: 'rotated', tokens: { accessToken, refreshToken: current } as TokenBundle }
+          : { kind: 'noSession' }
+      },
       signOut: async (refreshToken) => {
         await httpClient.mutation(api.signOut, { refreshToken })
       },
@@ -156,11 +173,15 @@ export function provideConvexAuth(options: ConvexAuthProviderOptions): ConvexAut
       // PARITY: N-17
       // Upstream works around Next's router here. This goes through the
       // app's own, when it has one.
-      replaceUrl: routerReplaceUrl(useAppRouter()),
+      replaceUrl: routerReplaceUrl(router),
     },
   })
 
-  const auth = provideAuth({ authClient, signInApi })
+  const auth = provideAuth({ authClient, signInApi }, {
+    provide,
+    onMounted: start => onMounted(() => afterDeferredRoute(router, start)),
+    onUnmounted: onScopeDispose,
+  })
   const authState = provideConvexWithAuth({ client, useAuth: () => auth })
   useSessionWatcher(authClient, api.isAuthenticated, authState, client)
   return authState

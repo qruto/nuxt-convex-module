@@ -13,7 +13,7 @@ A Vue port of `@convex-dev/presence/react`: [usePresence](#usepresence).
 
 ### PresenceAPI
 
-Defined in: [src/runtime/presence/vue/index.ts:46](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L46)
+Defined in: [src/runtime/presence/vue/index.ts:47](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L47)
 
 The presence functions of a Convex app, usually `api.presence`.
 
@@ -21,15 +21,15 @@ The presence functions of a Convex app, usually `api.presence`.
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="list"></a> `list` | [`FunctionReference`](/api-reference/reference/client#functionreference)\<`"query"`, `"public"`, \{ `roomToken`: `string`; \}, [`PresenceState`](#presencestate)[]\> | [src/runtime/presence/vue/index.ts:47](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L47) |
-| <a id="heartbeat"></a> `heartbeat` | [`FunctionReference`](/api-reference/reference/client#functionreference)\<`"mutation"`, `"public"`, \{ `roomId`: `string`; `userId`: `string`; `sessionId`: `string`; `interval`: `number`; \}, \{ `roomToken`: `string`; `sessionToken`: `string`; \}\> | [src/runtime/presence/vue/index.ts:53](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L53) |
-| <a id="disconnect"></a> `disconnect` | [`FunctionReference`](/api-reference/reference/client#functionreference)\<`"mutation"`, `"public"`, \{ `sessionToken`: `string`; \}\> | [src/runtime/presence/vue/index.ts:59](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L59) |
+| <a id="list"></a> `list` | [`FunctionReference`](/api-reference/reference/client#functionreference)\<`"query"`, `"public"`, \{ `roomToken`: `string`; \}, [`PresenceState`](#presencestate)[]\> | [src/runtime/presence/vue/index.ts:48](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L48) |
+| <a id="heartbeat"></a> `heartbeat` | [`FunctionReference`](/api-reference/reference/client#functionreference)\<`"mutation"`, `"public"`, \{ `roomId`: `string`; `userId`: `string`; `sessionId`: `string`; `interval`: `number`; \}, \{ `roomToken`: `string`; `sessionToken`: `string`; \}\> | [src/runtime/presence/vue/index.ts:54](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L54) |
+| <a id="disconnect"></a> `disconnect` | [`FunctionReference`](/api-reference/reference/client#functionreference)\<`"mutation"`, `"public"`, \{ `sessionToken`: `string`; \}\> | [src/runtime/presence/vue/index.ts:60](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L60) |
 
 ***
 
 ### PresenceState
 
-Defined in: [src/runtime/presence/vue/index.ts:67](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L67)
+Defined in: [src/runtime/presence/vue/index.ts:68](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L68)
 
 Presence state for a user within the given room.
 
@@ -37,12 +37,12 @@ Presence state for a user within the given room.
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="userid"></a> `userId` | `string` | [src/runtime/presence/vue/index.ts:68](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L68) |
-| <a id="online"></a> `online` | `boolean` | [src/runtime/presence/vue/index.ts:69](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L69) |
-| <a id="lastdisconnected"></a> `lastDisconnected` | `number` | [src/runtime/presence/vue/index.ts:70](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L70) |
-| <a id="data"></a> `data?` | `unknown` | [src/runtime/presence/vue/index.ts:71](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L71) |
-| <a id="name"></a> `name?` | `string` | [src/runtime/presence/vue/index.ts:74](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L74) |
-| <a id="image"></a> `image?` | `string` | [src/runtime/presence/vue/index.ts:75](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L75) |
+| <a id="userid"></a> `userId` | `string` | [src/runtime/presence/vue/index.ts:69](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L69) |
+| <a id="online"></a> `online` | `boolean` | [src/runtime/presence/vue/index.ts:70](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L70) |
+| <a id="lastdisconnected"></a> `lastDisconnected` | `number` | [src/runtime/presence/vue/index.ts:71](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L71) |
+| <a id="data"></a> `data?` | `unknown` | [src/runtime/presence/vue/index.ts:72](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L72) |
+| <a id="name"></a> `name?` | `string` | [src/runtime/presence/vue/index.ts:75](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L75) |
+| <a id="image"></a> `image?` | `string` | [src/runtime/presence/vue/index.ts:76](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L76) |
 
 ## Functions
 
@@ -58,7 +58,7 @@ function usePresence(
 ): ComputedRef<PresenceState[] | undefined>;
 ```
 
-Defined in: [src/runtime/presence/vue/index.ts:108](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L108)
+Defined in: [src/runtime/presence/vue/index.ts:109](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/presence/vue/index.ts#L109)
 
 Vue composable for maintaining presence state.
 

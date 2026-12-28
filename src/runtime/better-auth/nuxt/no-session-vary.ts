@@ -1,30 +1,6 @@
 // PARITY: D-18
+import { readHeader, writeHeader, type ResponseNitroApp } from '../../nuxt/private-response'
 import { CACHING_HEADERS, isSharedRender, NO_SESSION_CONTEXT_KEY } from './shared-render'
-
-/**
- * The slice of a response event this plugin reads and writes: Nitro 2's node
- * response, or Nitro 3's web headers. Typed locally, so the published types
- * don't depend on how the app resolves `nitropack`.
- */
-export interface NoSessionResponseEvent {
-  context: Record<string, unknown>
-  node?: { res?: { getHeader?: (name: string) => unknown, setHeader?: (name: string, value: string) => unknown } }
-  res?: { headers?: { get: (name: string) => string | null, set: (name: string, value: string) => void } }
-}
-
-/** The Nitro app hook this plugin listens on. */
-export interface NoSessionNitroApp {
-  hooks: { hook: (name: 'beforeResponse', fn: (event: NoSessionResponseEvent) => void) => unknown }
-}
-
-function readHeader(event: NoSessionResponseEvent, name: string): unknown {
-  return event.node?.res?.getHeader?.(name) ?? event.res?.headers?.get(name) ?? undefined
-}
-
-function writeHeader(event: NoSessionResponseEvent, name: string, value: string): void {
-  if (event.node?.res?.setHeader) event.node.res.setHeader(name, value)
-  else event.res?.headers?.set(name, value)
-}
 
 /** `vary` with `Cookie` in it, keeping what it named already. */
 export function withCookieVary(vary: unknown): string {
@@ -42,7 +18,7 @@ export function withCookieVary(vary: unknown): string {
  * Runs on `beforeResponse`, after every `render:response` hook and the
  * headers they set.
  */
-export default function noSessionVaryPlugin(nitroApp: NoSessionNitroApp): void {
+export default function noSessionVaryPlugin(nitroApp: ResponseNitroApp): void {
   nitroApp.hooks.hook('beforeResponse', (event) => {
     if (event.context[NO_SESSION_CONTEXT_KEY] !== true) return
     const headers = Object.fromEntries(CACHING_HEADERS.map(name => [name, readHeader(event, name)]))

@@ -2,6 +2,7 @@ import type { FunctionArgs, FunctionReference, FunctionReference_future, Functio
 import { makeFunctionReference } from 'convex/server'
 import type { Value } from 'convex/values'
 import { computed, toValue, type ComputedRef, type MaybeRefOrGetter } from 'vue'
+import { throwingComputed } from '../query-values'
 import { useConvexQueries, type RequestForQueries } from './use-queries'
 // Derive UseQueryResult from the canonical React integration (avoids duplicating
 // the discriminated union shape here). Import is type-only so no "react" peer
@@ -106,7 +107,7 @@ export function useQuery<Query extends FunctionReference<'query'> | FunctionRefe
   // getter throws on error — Vue surfaces that when `.value` is read during
   // render and propagates it to the nearest `errorCaptured` boundary (React's
   // `<ErrorBoundary>` analog).
-  return computed(() => {
+  return throwingComputed(() => {
     const result = results.value['query'] as FunctionReturnType<Query> | undefined | Error
 
     if (result instanceof Error) {
@@ -182,7 +183,7 @@ export function useQuery_experimental<
   // `status: 'error'` narrows to the literal). Errors are returned as
   // `status: 'error'` unless `throwOnError`, in which case the getter throws
   // (→ `errorCaptured`).
-  return computed<UseQueryResult<FunctionReturnType<Query>, false>>(() => {
+  return throwingComputed<UseQueryResult<FunctionReturnType<Query>, false>>(() => {
     const result = results.value['query'] as FunctionReturnType<Query> | undefined | Error
 
     if (result instanceof Error) {

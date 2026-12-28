@@ -400,3 +400,18 @@ describe('provideSession', () => {
     expect(mock.mutation).toHaveBeenCalledWith(sessionMutation, { arg: 'b', sessionId: 'session-1' }, expect.objectContaining({ optimisticUpdate: update }))
   })
 })
+
+// PARITY: F-09
+it('a store switched to later gets an ID of its own, and passes it to the session client', async () => {
+  sessionStorage.clear()
+  const client = new ConvexVueSessionClient('http://localhost:3000', { sessionId: 'client-1' as SessionId })
+  const options = ref<SessionProviderOptions>({ storageKey: 'key-a', idGenerator: () => 'session-b' })
+  const { result } = mountSession(client, () => useSessionId(), options)
+  expect(result.current[0].value).toBe('client-1')
+
+  options.value = { ...options.value, storageKey: 'key-b' }
+  await flushPromises()
+
+  expect(result.current[0].value).toBe('session-b')
+  expect(client.getSessionId()).toBe('session-b')
+})

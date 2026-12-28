@@ -211,3 +211,12 @@ describe('useRateLimit', () => {
     expect(args()).toEqual({ name: 'send', key: 'bob', sampleShards: 2, config: undefined })
   })
 })
+
+// PARITY: F-08
+it('waits in steps when the retry is further away than a timer can hold', () => {
+  vi.useFakeTimers()
+  const setTimeout = vi.spyOn(globalThis, 'setTimeout')
+  mountRateLimit({ value: 0, ts: Date.now(), shard: 0, config: { kind: 'fixed window', rate: 1, period: 60 * 24 * 60 * 60 * 1000 } })
+  expect(setTimeout.mock.calls.at(-1)![1]).toBe(2 ** 31 - 1)
+  vi.useRealTimers()
+})

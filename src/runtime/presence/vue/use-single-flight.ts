@@ -1,4 +1,4 @@
-// Included from https://github.com/get-convex/convex-helpers/blob/main/src/hooks/useSingleFlight.ts,
+// Included from https://github.com/convex/convex-helpers/blob/main/src/hooks/useSingleFlight.ts,
 // as `@convex-dev/presence`'s `react/useSingleFlight.ts` includes it.
 
 /**

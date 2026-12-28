@@ -13,6 +13,7 @@ import { getFunctionName } from 'convex/server'
 import { convexToJson, type Value } from 'convex/values'
 import { computed, inject, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type ShallowRef } from 'vue'
 import type { OptionalRestArgsOrSkip } from '../../../vue/composables/use-query'
+import { plainArgs, throwingComputed } from '../../../vue/query-values'
 import { useQueries as useQueriesCore } from '../../../vue/composables/use-queries'
 import { makeUsePaginatedQuery } from '../paginated'
 import { ConvexQueryCacheKey } from './provider'
@@ -59,9 +60,13 @@ export function useQueries(
       + 'tree under `ConvexQueryCacheProvider`. Did you forget it? ',
     )
   }
+  // PARITY: D-24
+  const currentQueries = computed(() => Object.fromEntries(
+    Object.entries(toValue(queries)).map(([key, { query, args }]) => [key, { query, args: plainArgs(args) }]),
+  ))
   const queryKeys = computed(() => {
     const keys: Record<string, string> = {}
-    for (const [key, { query, args }] of Object.entries(toValue(queries))) {
+    for (const [key, { query, args }] of Object.entries(currentQueries.value)) {
       keys[key] = createQueryKey(query, args)
     }
     return keys
@@ -77,7 +82,7 @@ export function useQueries(
       [() => cache.registry!, () => JSON.stringify(queryKeys.value)],
       ([registry], _previous, onCleanup) => {
         const ids: string[] = []
-        for (const [key, { query, args }] of Object.entries(toValue(queries))) {
+        for (const [key, { query, args }] of Object.entries(currentQueries.value)) {
           const id = uuid()
           registry.start(id, queryKeys.value[key]!, query, args)
           ids.push(id)
@@ -91,7 +96,7 @@ export function useQueries(
       { immediate: true },
     )
   }
-  return useQueriesCore(() => toValue(queries) as Record<string, { query: FunctionReference<'query'>, args: Record<string, Value> }>)
+  return useQueriesCore(currentQueries)
 }
 
 /**
@@ -124,7 +129,7 @@ export function useQuery<
         }
   })
 
-  return computed(() => {
+  return throwingComputed(() => {
     // This may be undefined either because the upstream
     // value is actually undefined, or because the value
     // was not sent to `useQueries` due to "skip".

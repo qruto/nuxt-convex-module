@@ -102,7 +102,7 @@ type ConvexAuthActionsContextType = {
 };
 ```
 
-Defined in: [src/runtime/convex-auth/vue/client.ts:37](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/client.ts#L37)
+Defined in: [src/runtime/convex-auth/vue/client.ts:38](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/client.ts#L38)
 
 The value exposed by [useAuthActions](#useauthactions).
 
@@ -110,8 +110,8 @@ The value exposed by [useAuthActions](#useauthactions).
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="setsession"></a> `setSession` | (`session`) => `Promise`\<`void`\> | Initialize or refresh a session. A SPA client will receive a full [TokenBundle](#tokenbundle) so it can access the refresh token for direct session refreshing. An SSR client will receive a SlimTokenBundle which doesn't include the refresh token (that value is in an httpOnly cookie, not reachable by client JS code). | [src/runtime/convex-auth/vue/client.ts:46](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/client.ts#L46) |
-| <a id="signout-1"></a> `signOut` | () => `Promise`\<`void`\> | Sign out: revoke the session on the server and clear it locally. | [src/runtime/convex-auth/vue/client.ts:48](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/client.ts#L48) |
+| <a id="setsession"></a> `setSession` | (`session`) => `Promise`\<`void`\> | Initialize or refresh a session. A SPA client will receive a full [TokenBundle](#tokenbundle) so it can access the refresh token for direct session refreshing. An SSR client will receive a SlimTokenBundle which doesn't include the refresh token (that value is in an httpOnly cookie, not reachable by client JS code). | [src/runtime/convex-auth/vue/client.ts:47](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/client.ts#L47) |
+| <a id="signout-1"></a> `signOut` | () => `Promise`\<`void`\> | Sign out: revoke the session on the server and clear it locally. | [src/runtime/convex-auth/vue/client.ts:49](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/client.ts#L49) |
 
 ***
 
@@ -209,7 +209,7 @@ const ConvexAuthProvider: DefineComponent<ExtractPropTypes<{
 }, any>;
 ```
 
-Defined in: [src/runtime/convex-auth/vue/index.ts:184](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L184)
+Defined in: [src/runtime/convex-auth/vue/index.ts:205](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L205)
 
 A wrapper Vue component which enables authentication: the component form of
 [provideConvexAuth](#provideconvexauth), kept as a drop-in parity port of
@@ -264,7 +264,7 @@ provideConvexAuth({
 function useAuthActions(): ConvexAuthActionsContextType;
 ```
 
-Defined in: [src/runtime/convex-auth/vue/index.ts:232](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L232)
+Defined in: [src/runtime/convex-auth/vue/index.ts:253](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L253)
 
 Access the auth actions:
 
@@ -288,7 +288,7 @@ const { setSession, signOut } = useAuthActions();
 function useAuthToken(): ComputedRef<string | null>;
 ```
 
-Defined in: [src/runtime/convex-auth/vue/index.ts:251](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L251)
+Defined in: [src/runtime/convex-auth/vue/index.ts:272](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/convex-auth/vue/index.ts#L272)
 
 The current access token (a JWT), or null when signed out.
 

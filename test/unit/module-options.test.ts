@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
-import { deploymentEnv, deploymentWarnings, resolveDeploymentUrls, validateModuleOptions } from '../../src/options'
+import { deploymentEnv, deploymentWarnings, emptyUrlWarnings, resolveDeploymentUrls, validateModuleOptions } from '../../src/options'
 
 const rootDir = mkdtempSync(join(tmpdir(), 'convex-module-options-'))
 afterAll(() => rmSync(rootDir, { recursive: true, force: true }))
@@ -194,10 +194,9 @@ describe('deploymentWarnings', () => {
 
   it('names every stale override, since removing only the winner hands the app to the next', () => {
     const [warning] = deploymentWarnings({ url: 'https://old.convex.cloud' }, { ...cli, NUXT_PUBLIC_CONVEX_URL: 'https://older.convex.cloud' })
-    expect(warning).toContain('Remove `convex.url` and NUXT_PUBLIC_CONVEX_URL to follow `convex dev`, or point `convex.url` at https://cli.convex.cloud.')
-    // An override that already matches is no part of the problem.
-    expect(deploymentWarnings({ url: 'https://old.convex.cloud' }, { ...cli, NUXT_PUBLIC_CONVEX_URL: 'https://cli.convex.cloud' })[0])
-      .toContain('Remove `convex.url` to follow')
+    expect(warning).toContain('Remove `convex.url` and NUXT_PUBLIC_CONVEX_URL to follow `convex dev`, or point NUXT_PUBLIC_CONVEX_URL at https://cli.convex.cloud.')
+    // Nuxt puts NUXT_PUBLIC_CONVEX_URL over the option when the app starts.
+    expect(deploymentWarnings({ url: 'https://old.convex.cloud' }, { ...cli, NUXT_PUBLIC_CONVEX_URL: 'https://cli.convex.cloud' })).toEqual([])
   })
 
   it('stays quiet when both name the same deployment', () => {
@@ -244,5 +243,12 @@ describe('deploymentEnv', () => {
   it('passes the environment through when there is no .env.local', () => {
     const env = { CONVEX_URL: 'https://env.convex.cloud' }
     expect(deploymentEnv(rootDir, env, true)).toBe(env)
+  })
+})
+
+describe('emptyUrlWarnings', () => {
+  it('names each URL variable that is set to nothing, and no unset one', () => {
+    expect(emptyUrlWarnings({ NUXT_PUBLIC_CONVEX_URL: '' })).toEqual([expect.stringContaining('NUXT_PUBLIC_CONVEX_URL is set but empty')])
+    expect(emptyUrlWarnings({ NUXT_PUBLIC_CONVEX_URL: 'https://a.convex.cloud' })).toEqual([])
   })
 })

@@ -913,13 +913,13 @@ The reactive uploader returned by [useUpload](#useupload).
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="upload"></a> `upload` | (`file`) => `Promise`\<[`StorageId`](#storageid-1) \| `null`\> | Upload a file or blob, resolving to its [StorageId](#storageid-1). Resolves to `null` (instead of throwing) if the upload fails or is called outside the browser — inspect [VueUpload.error](#error-1) for the reason. | [src/runtime/vue/composables/use-upload.ts:146](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L146) |
-| <a id="isuploading-1"></a> `isUploading` | `Readonly`\<`Ref`\<`boolean`\>\> | `true` while an upload is in flight. | [src/runtime/vue/composables/use-upload.ts:148](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L148) |
-| <a id="progress-2"></a> `progress` | `Readonly`\<`Ref`\<`number`\>\> | Upload progress of the current/last upload, from `0` to `1`. | [src/runtime/vue/composables/use-upload.ts:150](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L150) |
-| <a id="error-1"></a> `error` | `Readonly`\<`Ref`\<`Error` \| `null`\>\> | The error from the most recent failed upload, or `null`. | [src/runtime/vue/composables/use-upload.ts:152](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L152) |
-| <a id="storageid-2"></a> `storageId` | `Readonly`\<`Ref`\<[`StorageId`](#storageid-1) \| `null`\>\> | The storage id from the most recent successful upload, or `null`. | [src/runtime/vue/composables/use-upload.ts:154](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L154) |
-| <a id="cancel-1"></a> `cancel` | () => `void` | Abort the in-flight upload, if any. | [src/runtime/vue/composables/use-upload.ts:156](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L156) |
-| <a id="reset"></a> `reset` | () => `void` | Reset `progress`, `error`, and `storageId` back to their initial values. | [src/runtime/vue/composables/use-upload.ts:158](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L158) |
+| <a id="upload"></a> `upload` | (`file`) => `Promise`\<[`StorageId`](#storageid-1) \| `null`\> | Upload a file or blob, resolving to its [StorageId](#storageid-1). Resolves to `null` (instead of throwing) if the upload fails or is called outside the browser — inspect [VueUpload.error](#error-1) for the reason. A call made while another upload is in flight uploads its file too; `progress` then follows the later one. | [src/runtime/vue/composables/use-upload.ts:149](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L149) |
+| <a id="isuploading-1"></a> `isUploading` | `Readonly`\<`Ref`\<`boolean`\>\> | `true` while an upload is in flight. | [src/runtime/vue/composables/use-upload.ts:151](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L151) |
+| <a id="progress-2"></a> `progress` | `Readonly`\<`Ref`\<`number`\>\> | Upload progress of the current/last upload, from `0` to `1`. | [src/runtime/vue/composables/use-upload.ts:153](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L153) |
+| <a id="error-1"></a> `error` | `Readonly`\<`Ref`\<`Error` \| `null`\>\> | The error from the most recent failed upload, or `null`. | [src/runtime/vue/composables/use-upload.ts:155](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L155) |
+| <a id="storageid-2"></a> `storageId` | `Readonly`\<`Ref`\<[`StorageId`](#storageid-1) \| `null`\>\> | The storage id from the most recent successful upload, or `null`. | [src/runtime/vue/composables/use-upload.ts:157](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L157) |
+| <a id="cancel-1"></a> `cancel` | () => `void` | Abort every upload in flight. | [src/runtime/vue/composables/use-upload.ts:159](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L159) |
+| <a id="reset"></a> `reset` | () => `void` | Reset `progress`, `error`, and `storageId` back to their initial values. | [src/runtime/vue/composables/use-upload.ts:161](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L161) |
 
 ## Type Aliases
 
@@ -1720,7 +1720,7 @@ type UsePaginatedQueryReturnType<Query> = {
 };
 ```
 
-Defined in: [src/runtime/vue/composables/use-paginated-query.ts:530](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L530)
+Defined in: [src/runtime/vue/composables/use-paginated-query.ts:527](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L527)
 
 Return shape of [usePaginatedQuery](#usepaginatedquery) — the fields of upstream's
 `UsePaginatedQueryResult` as `ComputedRef`s plus a *stable* `loadMore`
@@ -1743,10 +1743,10 @@ keep compiling. The plain union stays available as
 
 | Property | Type | Description | Defined in |
 | ------ | ------ | ------ | ------ |
-| <a id="results"></a> `results` | `ComputedRef`\<[`PaginatedQueryItem`](#paginatedqueryitem)\<`Query`\>[]\> | - | [src/runtime/vue/composables/use-paginated-query.ts:531](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L531) |
-| <a id="status"></a> `status` | `ComputedRef`\<[`PaginationStatus`](#paginationstatus)\> | - | [src/runtime/vue/composables/use-paginated-query.ts:532](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L532) |
-| <a id="isloading-1"></a> `isLoading` | `ComputedRef`\<`boolean`\> | - | [src/runtime/vue/composables/use-paginated-query.ts:533](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L533) |
-| <a id="loadmore"></a> `loadMore` | (`numItems`) => `void` | Fetch `numItems` more results. Stable across state changes; only fetches when `status` is `'CanLoadMore'` (matching the documented semantics). | [src/runtime/vue/composables/use-paginated-query.ts:538](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L538) |
+| <a id="results"></a> `results` | `ComputedRef`\<[`PaginatedQueryItem`](#paginatedqueryitem)\<`Query`\>[]\> | - | [src/runtime/vue/composables/use-paginated-query.ts:528](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L528) |
+| <a id="status"></a> `status` | `ComputedRef`\<[`PaginationStatus`](#paginationstatus)\> | - | [src/runtime/vue/composables/use-paginated-query.ts:529](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L529) |
+| <a id="isloading-1"></a> `isLoading` | `ComputedRef`\<`boolean`\> | - | [src/runtime/vue/composables/use-paginated-query.ts:530](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L530) |
+| <a id="loadmore"></a> `loadMore` | (`numItems`) => `void` | Fetch `numItems` more results. Stable across state changes; only fetches when `status` is `'CanLoadMore'` (matching the documented semantics). | [src/runtime/vue/composables/use-paginated-query.ts:535](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L535) |
 
 ***
 
@@ -1756,7 +1756,7 @@ keep compiling. The plain union stays available as
 type OptionalRestArgsOrSkip<FuncRef> = FunctionArgs<FuncRef> extends Record<string, never> ? [args?: MaybeRefOrGetter<Record<string, never> | "skip">] : [args: MaybeRefOrGetter<FunctionArgs<FuncRef> | "skip">];
 ```
 
-Defined in: [src/runtime/vue/composables/use-query.ts:16](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-query.ts#L16)
+Defined in: [src/runtime/vue/composables/use-query.ts:17](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-query.ts#L17)
 
 #### Type Parameters
 
@@ -1772,7 +1772,7 @@ Defined in: [src/runtime/vue/composables/use-query.ts:16](https://github.com/qru
 type UseQueryResult<QueryResult, ThrowOnError> = ConvexUseQueryResult<QueryResult, ThrowOnError>;
 ```
 
-Defined in: [src/runtime/vue/composables/use-query.ts:29](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-query.ts#L29)
+Defined in: [src/runtime/vue/composables/use-query.ts:30](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-query.ts#L30)
 
 **`Experimental`**
 
@@ -1897,7 +1897,7 @@ type Preloaded<Query> = {
 };
 ```
 
-Defined in: [src/runtime/vue/hydration.ts:14](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/hydration.ts#L14)
+Defined in: [src/runtime/vue/hydration.ts:15](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/hydration.ts#L15)
 
 The preloaded query payload, which should be passed to a client component
 and passed to [usePreloadedQuery](#usepreloadedquery).
@@ -1912,10 +1912,10 @@ and passed to [usePreloadedQuery](#usepreloadedquery).
 
 | Property | Type | Defined in |
 | ------ | ------ | ------ |
-| <a id="__type-10"></a> `__type` | `Query` | [src/runtime/vue/hydration.ts:15](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/hydration.ts#L15) |
-| <a id="_name"></a> `_name` | `string` | [src/runtime/vue/hydration.ts:16](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/hydration.ts#L16) |
-| <a id="_argsjson"></a> `_argsJSON` | `string` | [src/runtime/vue/hydration.ts:17](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/hydration.ts#L17) |
-| <a id="_valuejson"></a> `_valueJSON` | `string` | [src/runtime/vue/hydration.ts:18](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/hydration.ts#L18) |
+| <a id="__type-10"></a> `__type` | `Query` | [src/runtime/vue/hydration.ts:16](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/hydration.ts#L16) |
+| <a id="_name"></a> `_name` | `string` | [src/runtime/vue/hydration.ts:17](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/hydration.ts#L17) |
+| <a id="_argsjson"></a> `_argsJSON` | `string` | [src/runtime/vue/hydration.ts:18](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/hydration.ts#L18) |
+| <a id="_valuejson"></a> `_valueJSON` | `string` | [src/runtime/vue/hydration.ts:19](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/hydration.ts#L19) |
 
 ## Variables
 
@@ -2284,7 +2284,7 @@ async function handleClick() {
 const useConvexPaginatedQuery: <Query>(query, args, options) => UsePaginatedQueryReturnType<Query> = usePaginatedQuery;
 ```
 
-Defined in: [src/runtime/vue/composables/use-paginated-query.ts:546](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L546)
+Defined in: [src/runtime/vue/composables/use-paginated-query.ts:543](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L543)
 
 Load data reactively from a paginated query to create a growing list.
 
@@ -2337,7 +2337,7 @@ const { results, status, loadMore } = usePaginatedQuery(
 const useConvexQueries: (queries) => ShallowRef<Record<string, any>> = useQueries;
 ```
 
-Defined in: [src/runtime/vue/composables/use-queries.ts:156](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-queries.ts#L156)
+Defined in: [src/runtime/vue/composables/use-queries.ts:160](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-queries.ts#L160)
 
 Load a variable number of reactive Convex queries.
 
@@ -2403,7 +2403,7 @@ loading, or an `Error` if it threw an exception.
 const useConvexQuery: <Query>(query, ...args) => ComputedRef<FunctionReturnType<Query> | undefined> = useQuery;
 ```
 
-Defined in: [src/runtime/vue/composables/use-query.ts:212](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-query.ts#L212)
+Defined in: [src/runtime/vue/composables/use-query.ts:213](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-query.ts#L213)
 
 Load a reactive query within a Vue component.
 
@@ -2509,7 +2509,7 @@ const url = useStorageUrl(api.images.getUrl, storageId)
 const useConvexUploadQueue: <TData>(generateUploadUrl, options) => VueUploadQueue<TData> = useUploadQueue;
 ```
 
-Defined in: [src/runtime/vue/composables/use-upload-queue.ts:469](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload-queue.ts#L469)
+Defined in: [src/runtime/vue/composables/use-upload-queue.ts:483](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload-queue.ts#L483)
 
 Upload many files to Convex file storage with bounded concurrency and
 per-item reactive progress.
@@ -2585,7 +2585,7 @@ function onPick(event: Event) {
 const useConvexUpload: (generateUploadUrl, options) => VueUpload = useUpload;
 ```
 
-Defined in: [src/runtime/vue/composables/use-upload.ts:281](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L281)
+Defined in: [src/runtime/vue/composables/use-upload.ts:288](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L288)
 
 Upload files to Convex file storage from a component, with reactive
 progress, error, and cancellation state.
@@ -2682,7 +2682,7 @@ The current [ConvexAuthState](#convexauthstate).
 function provideConvexWithAuth(options): ConvexAuthState;
 ```
 
-Defined in: [src/runtime/vue/auth/index.ts:170](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/auth/index.ts#L170)
+Defined in: [src/runtime/vue/auth/index.ts:177](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/auth/index.ts#L177)
 
 A replacement for the plain Convex client provide (upstream's
 `ConvexProvider`) which additionally provides [ConvexAuthState](#convexauthstate) to
@@ -2730,7 +2730,7 @@ const authState = provideConvexWithAuth({ client, useAuth })
 function createConvexAuthState(options, scope?): ConvexAuthState;
 ```
 
-Defined in: [src/runtime/vue/auth/index.ts:190](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/auth/index.ts#L190)
+Defined in: [src/runtime/vue/auth/index.ts:197](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/auth/index.ts#L197)
 
 Build reactive [ConvexAuthState](#convexauthstate) and wire watchers between the
 external auth provider and the Convex client, without calling `provide()` —
@@ -2764,7 +2764,7 @@ function createScopedConvexAuthState(options): {
 };
 ```
 
-Defined in: [src/runtime/vue/auth/index.ts:371](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/auth/index.ts#L371)
+Defined in: [src/runtime/vue/auth/index.ts:380](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/auth/index.ts#L380)
 
 Create a fresh `EffectScope` and build a Convex auth state inside it.
 The scope is returned so the caller can `.stop()` it on teardown.
@@ -2786,8 +2786,8 @@ The scope is returned so the caller can `.stop()` it on teardown.
 
 | Name | Type | Defined in |
 | ------ | ------ | ------ |
-| `state` | [`ConvexAuthState`](#convexauthstate) | [src/runtime/vue/auth/index.ts:373](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/auth/index.ts#L373) |
-| `scope` | `EffectScope` | [src/runtime/vue/auth/index.ts:373](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/auth/index.ts#L373) |
+| `state` | [`ConvexAuthState`](#convexauthstate) | [src/runtime/vue/auth/index.ts:382](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/auth/index.ts#L382) |
+| `scope` | `EffectScope` | [src/runtime/vue/auth/index.ts:382](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/auth/index.ts#L382) |
 
 ***
 
@@ -2985,7 +2985,7 @@ function usePaginatedQuery<Query>(
 ): UsePaginatedQueryReturnType<Query>;
 ```
 
-Defined in: [src/runtime/vue/composables/use-paginated-query.ts:204](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L204)
+Defined in: [src/runtime/vue/composables/use-paginated-query.ts:205](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L205)
 
 Load data reactively from a paginated query to create a growing list.
 
@@ -3038,7 +3038,7 @@ const { results, status, loadMore } = usePaginatedQuery(
 function resetPaginationId(): void;
 ```
 
-Defined in: [src/runtime/vue/composables/use-paginated-query.ts:512](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L512)
+Defined in: [src/runtime/vue/composables/use-paginated-query.ts:509](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L509)
 
 **`Experimental`**
 
@@ -3062,7 +3062,7 @@ function optimisticallyUpdateValueInPaginatedQuery<Query>(
 ): void;
 ```
 
-Defined in: [src/runtime/vue/composables/use-paginated-query.ts:553](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L553)
+Defined in: [src/runtime/vue/composables/use-paginated-query.ts:550](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L550)
 
 Optimistically update values in a paginated list.
 
@@ -3093,7 +3093,7 @@ Optimistically update values in a paginated list.
 function insertAtTop<Query>(options): void;
 ```
 
-Defined in: [src/runtime/vue/composables/use-paginated-query.ts:595](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L595)
+Defined in: [src/runtime/vue/composables/use-paginated-query.ts:592](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L592)
 
 Insert an item at the top of a paginated list, regardless of sort order.
 
@@ -3128,7 +3128,7 @@ would flash in/out once the real first page arrives.
 function insertAtBottomIfLoaded<Query>(options): void;
 ```
 
-Defined in: [src/runtime/vue/composables/use-paginated-query.ts:624](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L624)
+Defined in: [src/runtime/vue/composables/use-paginated-query.ts:621](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L621)
 
 Insert an item at the bottom of a paginated list, but only if the final
 page has loaded (otherwise it would pop out when the server responds).
@@ -3161,7 +3161,7 @@ page has loaded (otherwise it would pop out when the server responds).
 function insertAtPosition<Query>(options): void;
 ```
 
-Defined in: [src/runtime/vue/composables/use-paginated-query.ts:663](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L663)
+Defined in: [src/runtime/vue/composables/use-paginated-query.ts:660](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-paginated-query.ts#L660)
 
 Insert an item at its sorted position across loaded pages of a paginated
 query, given a sort order and a function deriving the sort key.
@@ -3298,7 +3298,7 @@ identical observable results (`results`/`data`, `status`, `loadMore`).
 function useQueries(queries): ShallowRef<Record<string, any>>;
 ```
 
-Defined in: [src/runtime/vue/composables/use-queries.ts:60](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-queries.ts#L60)
+Defined in: [src/runtime/vue/composables/use-queries.ts:61](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-queries.ts#L61)
 
 Load a variable number of reactive Convex queries.
 
@@ -3364,7 +3364,7 @@ loading, or an `Error` if it threw an exception.
 function useQuery<Query>(query, ...args): ComputedRef<FunctionReturnType<Query> | undefined>;
 ```
 
-Defined in: [src/runtime/vue/composables/use-query.ts:80](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-query.ts#L80)
+Defined in: [src/runtime/vue/composables/use-query.ts:81](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-query.ts#L81)
 
 Load a reactive query within a Vue component.
 
@@ -3423,7 +3423,7 @@ const profile = useQuery(
 function useQuery_experimental<Query, ThrowOnError>(options): ComputedRef<UseQueryResult<FunctionReturnType<Query>, ThrowOnError>>;
 ```
 
-Defined in: [src/runtime/vue/composables/use-query.ts:148](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-query.ts#L148)
+Defined in: [src/runtime/vue/composables/use-query.ts:149](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-query.ts#L149)
 
 **`Experimental`**
 
@@ -3633,7 +3633,7 @@ A promise of the new [StorageId](#storageid-1).
 function useUpload(generateUploadUrl, options?): VueUpload;
 ```
 
-Defined in: [src/runtime/vue/composables/use-upload.ts:205](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L205)
+Defined in: [src/runtime/vue/composables/use-upload.ts:208](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/composables/use-upload.ts#L208)
 
 Upload files to Convex file storage from a component, with reactive
 progress, error, and cancellation state.
@@ -3693,7 +3693,7 @@ async function onPick(event: Event) {
 function usePreloadedQuery<Query>(preloadedQuery): ComputedRef<FunctionReturnType<Query>>;
 ```
 
-Defined in: [src/runtime/vue/hydration.ts:51](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/hydration.ts#L51)
+Defined in: [src/runtime/vue/hydration.ts:52](https://github.com/qruto/nuxt-convex-module/blob/main/src/runtime/vue/hydration.ts#L52)
 
 Load a reactive query within a Vue component using a `Preloaded` payload
 from the server returned by [preloadQuery](/api-reference/reference/server#preloadquery).

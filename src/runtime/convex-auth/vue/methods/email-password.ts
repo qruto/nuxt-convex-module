@@ -661,6 +661,7 @@ export function useCompletePasswordRecovery(
   const signInApi = useAuthSignInApi()
   const storage = useSecretStorage()
   const { pending, track } = usePending()
+  const withSignInPending = useWithSignInPending()
   // The secret from storage: not read yet, missing, or found.
   const browserSecret = shallowRef<undefined | null | string>(undefined)
   // The end of the flow, once `completePasswordRecovery` reaches it. It
@@ -702,13 +703,20 @@ export function useCompletePasswordRecovery(
         )
       }
       try {
-        const result = await signInApi.mutation(completeMutation, {
-          emailCode: toValue(emailCode),
-          browserSecret: secret,
-          newPassword,
+        // PARITY: F-20
+        // Fixes an upstream bug: recovery revokes the visitor's other sessions,
+        // and the sign-out that starts could end the one it creates. While a
+        // sign-in is pending the session watcher is off.
+        const result = await withSignInPending(async () => {
+          const completed = await signInApi.mutation(completeMutation, {
+            emailCode: toValue(emailCode),
+            browserSecret: secret,
+            newPassword,
+          })
+          if (completed.status === 'complete') await setSession(completed.tokens)
+          return completed
         })
         if (result.status === 'complete') {
-          await setSession(result.tokens)
           await storage.remove(SECRET_STORAGE_KEYS.passwordRecovery)
           outcome.value = { status: 'complete' }
         }

@@ -209,3 +209,16 @@ describe('AuthBoundary (Better Auth)', () => {
     expect(onUnauth).not.toHaveBeenCalled()
   })
 })
+
+// PARITY: F-17
+it('calls onUnauth when the session request fails', async () => {
+  const onUnauth = vi.fn()
+  const authClient = { getSession: vi.fn().mockRejectedValue(new Error('offline')) }
+
+  await mountBoundary(
+    { isLoading: false, isAuthenticated: false },
+    { authClient, getAuthUserFn, isAuthError: () => false, onUnauth },
+    () => h('div'),
+  )
+  await vi.waitFor(() => expect(onUnauth).toHaveBeenCalledTimes(1))
+})

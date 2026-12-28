@@ -24,7 +24,7 @@ async function loadPrefetch() {
 // The plugin hands in `useResponseHeader('Cache-Control')`, taken before its
 // first await; a plain ref stands in for it.
 function fakeEvent() {
-  return { event: {} as never, cacheControl: { value: undefined as unknown } }
+  return { event: { context: {} } as never, cacheControl: { value: undefined as unknown } }
 }
 
 describe('auth/vue/plugin.server prefetchAuthToken', () => {

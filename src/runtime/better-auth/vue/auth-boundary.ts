@@ -113,7 +113,15 @@ export const AuthBoundary = /* @__PURE__ */ defineComponent({
     const { isAuthenticated, isLoading } = useConvexAuth()
     const handleUnauth = async () => {
       // Auth request that will clear cookies if session is invalid
-      await props.authClient.getSession()
+      // PARITY: F-17
+      // Fixes an upstream bug: a request that failed kept `onUnauth` from
+      // running, and the visitor stayed on a blank page.
+      try {
+        await props.authClient.getSession()
+      }
+      catch {
+        // Nothing to clear without an answer.
+      }
       await props.onUnauth()
     }
 

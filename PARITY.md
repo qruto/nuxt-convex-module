@@ -14,13 +14,13 @@ are in [AGENTS.md](./AGENTS.md).
 | Upstream package | Baseline version | Diffed against |
 |---|---|---|
 | `convex` (`/react`, `/nextjs`, `/react-clerk`, `/react-auth0`) | **1.52.0** | tag `npm/1.52.0` in [convex/convex-js](https://github.com/convex/convex-js) |
-| `convex-helpers` (`/react`, `/react/cache`, `/react/sessions`) | **0.1.140** | tag `v0.1.140` in [get-convex/convex-helpers](https://github.com/get-convex/convex-helpers), under `packages/convex-helpers` |
+| `convex-helpers` (`/react`, `/react/cache`, `/react/sessions`) | **0.1.140** | tag `v0.1.140` in [convex/convex-helpers](https://github.com/convex/convex-helpers), under `packages/convex-helpers` |
 | `@convex-dev/better-auth` | **0.13.1** | tag `v0.13.1` in [convex/better-auth](https://github.com/convex/better-auth) |
 | `@convex-dev/auth` | **2.1.0** | tag `v2.1.0` in [convex/convex-auth](https://github.com/convex/convex-auth), under `packages/core` |
-| `@convex-dev/persistent-text-streaming` | **0.3.5** | tag `v0.3.5` in [get-convex/persistent-text-streaming](https://github.com/get-convex/persistent-text-streaming) |
+| `@convex-dev/persistent-text-streaming` | **0.3.5** | tag `v0.3.5` in [convex/persistent-text-streaming](https://github.com/convex/persistent-text-streaming) |
 | `@convex-dev/polar` | **0.10.0** | tag `v0.10.0` in [convex/polar](https://github.com/convex/polar) |
 | `@convex-dev/presence` | **0.4.1** | tag `v0.4.1` in [convex/presence](https://github.com/convex/presence) |
-| `@convex-dev/r2` | **0.11.1** | tag `v0.11.1` in [get-convex/r2](https://github.com/get-convex/r2) |
+| `@convex-dev/r2` | **0.11.1** | tag `v0.11.1` in [convex/r2](https://github.com/convex/r2) |
 | `@convex-dev/rate-limiter` | **0.5.0** | tag `v0.5.0` in [convex/rate-limiter](https://github.com/convex/rate-limiter) |
 
 A baseline is the version the ported files were diffed against — not what a consumer may
@@ -239,7 +239,12 @@ source.
 | `nuxt/composables/use-async-paginated-query.ts` | `useAsyncPaginatedQuery` — the paginated `useAsyncQuery` | A-16 |
 | `vue/components/convex-image.ts` | `<ConvexImage>` over `useStorageUrl` | A-17 |
 | `nuxt/csp.ts`, `nuxt/security.ts` | Convex-aware CSP + `nuxt-security` route rules | A-11 |
-| `nuxt/config.ts`, `src/module.ts`, `src/functions-dir.ts` | module wiring | A-09 |
+| `nuxt/config.ts`, `nuxt/strip-trailing-slashes.ts`, `src/module.ts`, `src/functions-dir.ts` | module wiring | A-09 |
+| `nuxt/private-response.ts` | the Nitro hook that keeps a response with a visitor's session out of every cache | A-22 |
+| `vue/query-values.ts` | `plainArgs`, the copy of a query's args the composables keep, and `throwingComputed`, a computed that throws on every read | D-24, D-02 |
+| `vue/random-id.ts` | a UUID without `crypto.randomUUID` | F-10 |
+| `vue/token-claims.ts` | reads the session and user an access token names | F-19 |
+| `better-auth/vue/one-time-token.ts`, `better-auth/nuxt/one-time-token.client.ts` | take a `?ott=` token out of the URL before the router reads it | A-13 |
 | `runtime/devtools/**`, `devtools/**`, `devtools-client-app/` | DevTools panel (dev-only) | A-15 |
 | `better-auth/nuxt/middleware.ts`, `better-auth/nuxt/server-guard.ts`, `better-auth/vue/redirect.ts` | `convex-auth` route middleware + its redirect guard | A-12 |
 | `better-auth/nuxt/proxy.ts` | the `${betterAuth.authRoute}/**` server handler | A-14 |
@@ -249,7 +254,7 @@ source.
 | `convex-auth/upstream/{browser/ambientSignInClient,browser/storage,lib/types,lib/oauth/redemption}.ts`, `convex-auth/upstream/components/passkey/validation.ts`, `convex-auth/upstream/methods/username-passkey/server.ts`, `convex-auth/upstream/methods/username-passkey/management/{add,remove,rename}.ts` | the types the copied files import, read off the package's public types | D-20 |
 | `convex-auth/nuxt/{middleware,guest-middleware,page-session}.ts` | the `convex-auth` and `convex-auth-guest` route middleware for Convex Auth's cookie sessions, and the session check they share | A-12 |
 | `convex-auth/nuxt/{handler,proxy,route,no-server,no-app}.ts` | the auth routes and the refresh middleware the module mounts, their prefix, and what `#convex/auth-server` and `#convex/auth-app` name in an app without the files | A-19 |
-| `convex-auth/vue/router.ts` | the `replaceUrl` that strips the OAuth callback through the app's router | N-17 |
+| `convex-auth/vue/router.ts` | the `replaceUrl` that strips the OAuth callback through the app's router, and `afterDeferredRoute`, which starts the auth client once a prerendered page has its query back | N-17 |
 
 ---
 
@@ -363,7 +368,7 @@ Entries are grouped by *kind*, because that is what decides how to treat one on 
 | <a id="n-14"></a>**N-14** | `RequestForQueries`, `EmptyObject`, `LoadMoreOfPaginatedQuery`, `PaginatedQueryResult` | Re-exported from `convex/react`, or inlined where upstream imports from a non-exported path | [§2.3](#23-enforcement) — never redeclared where an import is possible |
 | <a id="n-15"></a>**N-15** | `usePaginatedQuery_experimental` object form | Returns `ComputedRef<UsePaginatedQueryObjectReturnType>` whole | Splitting it into refs would lose the `status`/`data`/`error` discriminated-union narrowing |
 | <a id="n-16"></a>**N-16** | `<ConvexAuthProvider>`, and inside it `<AuthProvider>` and `<SessionWatcher>` | `provideConvexAuth` (+ a thin `<ConvexAuthProvider>` wrapper), `provideAuth`, `useSessionWatcher` | *Any other provider component*. All three run in one `setup`, and a Vue component cannot inject what it provides itself. So `provideAuth` returns the auth state that upstream's module-level `useAuth` reads from `ConvexAuthInternalContext`, as well as providing it for `useAuth` below the provider, and `useSessionWatcher` takes the auth client, the Convex auth state and the Convex client as arguments, so its `isAuthenticated` query runs on the client the provider authenticates rather than on an ancestor's. `client` is optional and defaults to the injected client ([§2.1](#21-the-contract)) |
-| <a id="n-17"></a>**N-17** | `setupConvexAuthNextjs` with `setupConvexAuthServer`; `convexAuthNextjsProxy`, `convexAuthNextjsAccessToken`, `isAuthenticatedNextjs`; `<ConvexAuthNextjsServerProvider>` rendering `<ConvexAuthNextjsProvider>` | `setupConvexAuthNuxt`; `convexAuthNuxtProxy(event)`, `convexAuthNuxtAccessToken(event)`, `isAuthenticatedNuxt(event)`; a Nuxt plugin | *Framework-qualified names* + *Ambient per-request context* + *`<ConvexProvider client>` component*. One config feeds both upstream setups, because the module mounts the routes from the same file, and the result carries the three handlers too. `convexUrl` is optional and `secure` defaults to on outside `nuxt dev` ([§2.1](#21-the-contract)). The proxy leaves the token on `event.context` (*`React.cache` per-request memoization*), which is where a render after a refresh reads it: the request still carries the old cookie. The server provider's props reach the browser in the payload. The session loads when the root `<Suspense>` resolves, the first moment the tree has hydrated, as upstream's effect does. Upstream's `replaceUrl`, a workaround for Next's router keeping its own copy of the URL, becomes `router.replace` on the app's router, which keeps one too. That holds for browser-storage sessions as well, where upstream's React provider keeps its bare `history.replaceState`: without it the router's next navigation writes the OAuth callback params back into history. The router's base is stripped first, and the auth routes sit under `app.baseURL`. Upstream's server provider renders on every page, so its session watcher always runs. A page the server did not render carries no payload, so the plugin asks the module's `session` route for the query's name |
+| <a id="n-17"></a>**N-17** | `setupConvexAuthNextjs` with `setupConvexAuthServer`; `convexAuthNextjsProxy`, `convexAuthNextjsAccessToken`, `isAuthenticatedNextjs`; `<ConvexAuthNextjsServerProvider>` rendering `<ConvexAuthNextjsProvider>` | `setupConvexAuthNuxt`; `convexAuthNuxtProxy(event)`, `convexAuthNuxtAccessToken(event)`, `isAuthenticatedNuxt(event)`; a Nuxt plugin | *Framework-qualified names* + *Ambient per-request context* + *`<ConvexProvider client>` component*. One config feeds both upstream setups, because the module mounts the routes from the same file, and the result carries the three handlers too. `convexUrl` is optional and `secure` defaults to on outside `nuxt dev` ([§2.1](#21-the-contract)). The proxy leaves the token on `event.context` (*`React.cache` per-request memoization*), which is where a render after a refresh reads it: the request still carries the old cookie. The server provider's props reach the browser in the payload. The session loads when the root `<Suspense>` resolves, the first moment the tree has hydrated, as upstream's effect does. Nuxt hydrates a prerendered page without its query and restores it right after, so there the session loads once the query is back, or an OAuth code would be missed (`test/e2e/convex-auth-session.test.ts`). Upstream's `replaceUrl`, a workaround for Next's router keeping its own copy of the URL, becomes `router.replace` on the app's router, which keeps one too. That holds for browser-storage sessions as well, where upstream's React provider keeps its bare `history.replaceState`: without it the router's next navigation writes the OAuth callback params back into history. The router's base is stripped first, and the auth routes sit under `app.baseURL`. Upstream's server provider renders on every page, so its session watcher always runs. A page the server did not render carries no payload, so the plugin asks the module's `session` route for the query's name |
 
 | <a id="n-18"></a>**N-18** | convex-helpers' `usePaginatedQuery` in `react.ts` and again in `react/cache/hooks.ts` | one `makeUsePaginatedQuery(useQueries, nextPaginationId?)` in `convex-helpers/vue/paginated.ts` | Same as N-11. The two copies differ only in `customPagination` (always on in `react.ts`, an option in the cached one) and in the pagination id (none, and always `0`). Pinned by `test/plain-vue/convex-helpers.test.ts` — "sends pagination id 0, so every mount shares the cached pages" |
 | <a id="n-19"></a>**N-19** | convex-helpers' `useStorage` and `useSessionStorage` return `[value, setValue]`; `useSessionId` returns `[sessionId, refresh, promise]`; `SessionContext`, `ConvexQueryCacheContext` | `useStorage` and `useSessionStorage` return a writable ref, so VueUse's `useLocalStorage` fits as it is; `useSessionId` returns `[ComputedRef, refresh, ComputedRef<Promise>]`; `SessionKey`, `ConvexQueryCacheKey` | *Returns a plain value* (N-06): a state pair is one writable ref, and a store's `remove` (upstream's optional third element) is writing `undefined`. A context becomes an injection key. `ConvexReactSessionClient` is `ConvexVueSessionClient` (N-01). Upstream reads its props and hook arguments on every render, so the query, the options and the provider props are values, refs or getters (N-05): a new `useStorage` or `storageKey` reads a new store, new cache options build a new cache, a new query resets a pagination, and `useSessionId`'s ref checks the ID on every read, where upstream checks on every render. The session functions keep one identity and read the ID when called, where upstream's change with it. `useSessionStorage` is not auto-imported, because VueUse auto-imports the same name. Upstream's `react/cache/hooks` and `react/cache/provider` subpaths are both reached through `convex-helpers/cache` |
@@ -390,14 +395,17 @@ for free — removing one would break the behaviour, not restore it.
 
 - **Kind** · a composable body runs once — there is no render phase to throw in
 - **Upstream** · `convex@1.52.0` `react/client.ts` — `useQuery` throws inside the hook call
-- **Port** · [`vue/composables/use-query.ts`](./src/runtime/vue/composables/use-query.ts)
-- **Pinned by** · `test/unit/use-query.test.ts`, `test/nuxt/auth/vue/auth-boundary.test.ts`
+- **Port** · [`vue/composables/use-query.ts`](./src/runtime/vue/composables/use-query.ts), and every other
+  composable that throws on read, through `throwingComputed` in
+  [`vue/query-values.ts`](./src/runtime/vue/query-values.ts)
+- **Pinned by** · `test/unit/use-query.test.ts` — "a failed query throws on every read, not only the first",
+  `test/nuxt/auth/vue/auth-boundary.test.ts`
 - **On sync** · keep. Knock-on: `AuthBoundary` must read `user.value` during render, where
   upstream discards the hook result because its throw already happened
 - **Why** · the error surfaces when `.value` is read during render and propagates to the nearest
-  `errorCaptured` boundary — React's `<ErrorBoundary>` analog. The same rule is why the
-  paginated-query shapers check the internal `'Error'` variant per field: a computed whose
-  getter throws serves its stale cached value to the next dependent read.
+  `errorCaptured` boundary — React's `<ErrorBoundary>` analog. Vue marks a computed clean before its
+  getter runs, so a plain computed that threw hands its previous value to the next reader.
+  `throwingComputed` keeps the error as the computed value and throws it on every read.
 
 ##### D-03 — `isAuthenticated` counts session data without a nested `session`
 
@@ -495,14 +503,16 @@ for free — removing one would break the behaviour, not restore it.
   `ConvexAuthStateLastEffect`
 - **Port** · [`vue/auth/index.ts`](./src/runtime/vue/auth/index.ts) — `clearAuthLast`
 - **Pinned by** · `test/nuxt/vue/convex-auth-state.test.ts` — "clears auth after the queries gated on
-  it have left", `test/unit/vue/auth-over-socket.test.ts`
+  it have left", `test/unit/vue/auth-over-socket.test.ts`, `test/unit/vue/convex-auth-state.test.ts` — "one
+  auth state ending on a client registers the other one again"
 - **On sync** · keep; port changes to what the effects depend on
 - **Why** · `clearAuth` makes the server re-run every subscribed query signed out, so upstream runs
   it from a last child, after its siblings' queries unsubscribe. A watcher can't sit after its
   children: it runs first, so the port waits for the flush, and a registration made in that flush
   waits behind the clear, in upstream's order. Don't skip the clear to save the wait: `setAuth`
   pauses the socket, and if the new token never comes, a clear sent while paused is dropped and
-  the server keeps the old identity.
+  the server keeps the old identity. When two auth states share a client and one ends, its clear
+  removes the other's token too, so the latest one still live registers again after the clear.
 
 ##### D-18 — the Better Auth client loads on first use
 
@@ -545,7 +555,8 @@ for free — removing one would break the behaviour, not restore it.
   later alone",
   `test/unit/auth/vue/plugin-server.test.ts` — "stays off on a render a %s route rule may serve to others", "stays off on the
   render Nitro's cached handler makes", "is taken back when the page sets a shared caching header as it renders", "stays off on a render whose %s lets a shared cache keep it", `test/unit/auth/vue/use-better-auth.test.ts` — "exposes the
-  Better Auth client and session from one service", `test/e2e/lazy-auth-client.test.ts` — "follows a statically imported
+  Better Auth client and session from one service", "asks for the session again before a guarded route decides on a
+  signed-out answer", `test/e2e/lazy-auth-client.test.ts` — "opens a guarded page straight after a sign-in", "follows a statically imported
   client through a sign-in to a guarded page", "loads at startup on an swr page, whose render other visitors are served",
   "asks nothing of the server when a link prefetches a page that imports the client", "loads the client after its chunk
   failed once, in the same document"
@@ -579,7 +590,9 @@ for free — removing one would break the behaviour, not restore it.
   `render:response` hook) varies on `Cookie` instead, so a shared cache never hands it to a visitor whose request
   carries a session cookie. A session settled
   without the client is the server's word, which a sign-in since then outdates: a guarded route and a forced
-  token request wait for the client's own answer. A `?ott=` token leaves the address before the chunk is
+  token request wait for the client's own answer. A guarded route asks for the session once more when that
+  answer is signed out: Better Auth fetches the session a moment after a sign-in, and a navigation right
+  behind one still finds the old answer. A `?ott=` token leaves the address before the chunk is
   fetched, and is dropped when the chunk cannot load: exchanged later, it could replace a sign-in made since.
   A chunk a deploy removed is not asked for until the page is reloaded: [D-19](#d-19--a-client-chunk-a-deploy-removed-reloads-the-page).
 
@@ -634,6 +647,23 @@ for free — removing one would break the behaviour, not restore it.
   component keys an inner one by the client: a new client remounts the subtree, which disposes
   the old `AuthClient` and builds a new one. The subtree's state is lost with it, where React keeps
   it. `provideConvexAuth` itself is called once, like every `provide*` function.
+
+##### D-24 — the composables copy a query's args
+
+- **Kind** · args that can change in place
+- **Upstream** · `convex@1.52.0` `react/use_queries.ts`, `react/use_paginated_query.ts`; `convex-helpers@0.1.140` `react.ts`,
+  `react/cache/hooks.ts` — keep the args object the render passed
+- **Port** · `plainArgs` in [`vue/query-values.ts`](./src/runtime/vue/query-values.ts), called from
+  [`vue/composables/use-queries.ts`](./src/runtime/vue/composables/use-queries.ts),
+  [`vue/composables/use-paginated-query.ts`](./src/runtime/vue/composables/use-paginated-query.ts),
+  [`convex-helpers/vue/paginated.ts`](./src/runtime/convex-helpers/vue/paginated.ts) and
+  [`convex-helpers/vue/cache/hooks.ts`](./src/runtime/convex-helpers/vue/cache/hooks.ts)
+- **Pinned by** · `test/unit/use-queries.test.ts` — "subscribes again when nested args change in place"
+- **On sync** · keep
+- **Why** · a React render passes a new object each time. A Vue `ref`, `reactive` or `props` object
+  changes in place, and the subscription, the pagination state and the Convex client compare the args
+  they kept with the new ones: with one shared object nothing looks changed, and the page keeps the
+  old query's rows. The copy also reads every field, so a nested change re-runs the subscription.
 
 #### Consequences of an unimportable upstream internal
 
@@ -806,7 +836,9 @@ Surface a Vue app expects and `convex/react` has no reason to ship.
   concurrency allows when onItemSuccess queues files during a retry" pin the edges; the
   `useUploadQueue item data` cases ("hands the data enqueue gave each item to prepare, after and
   onItemSuccess", "gives one call's data to every file it queues, and keeps it through a retry", "leaves
-  data undefined when enqueue is given none") and `test/types/use-upload-queue.test-d.ts` pin `item.data`
+  data undefined when enqueue is given none") and `test/types/use-upload-queue.test-d.ts` pin `item.data`; "useUpload uploads both
+  files, and cancel aborts both" and "removing the last unsettled item completes the queue" pin uploads
+  that overlap
 - **Why** · Convex file storage has a documented three-step flow but no client helpers in
   `convex/react`. These wrap it with progress, cancellation and queueing.
   `useUploadQueue`'s `prepare` and `after` hooks put an app's own steps on either side of the
@@ -826,12 +858,16 @@ Surface a Vue app expects and `convex/react` has no reason to ship.
 - **Port** · [`nuxt/composables/use-async-query.ts`](./src/runtime/nuxt/composables/use-async-query.ts)
   — `useAsyncQuery` / `useConvexAsyncQuery`, returning `{ data, error, status, refresh }`;
   exported from [`nuxt/app.ts`](./src/runtime/nuxt/app.ts) as the `nuxt-convex-module/app` subpath
-- **Pinned by** · `test/nuxt/use-async-query.test.ts`, `test/nuxt/public-surface.test.ts`,
+- **Pinned by** · `test/nuxt/use-async-query.test.ts` (among them "drops the fetched value of the args
+  before", "keeps it with live: false, until refresh"), `test/nuxt/public-surface.test.ts`,
   `test/e2e/hydration-recovery.test.ts`
 - **Why** · the Nuxt-idiomatic data layer: `useAsyncData`-style SSR fetch → payload hydration →
   live subscription upgrade. Lives under `runtime/nuxt/` (it imports `#app`) but deliberately
   **not** in the ported `nuxt/index.ts`, which maps file-for-file to `nextjs/index.ts` — hence
   its own `./app` subpath: neither `./client` (plain Vue) nor `./server` (Nitro) can host it.
+  The fetched value answers the args it was fetched for: once they change, the live subscription
+  answers alone and the status reads `pending`, or `idle` for `'skip'`. With `live: false` nothing
+  else would answer, so the fetched value stays until `refresh`.
 
 ##### A-05 — one import path for every type an annotation needs
 
@@ -915,7 +951,9 @@ The Nuxt analogs of what a React app assembles by hand, plus the types that asse
   script; a Nuxt app has no template to get it from (`convex.devScript: false` opts out). And in
   development the module reads `.env.local` beneath the environment (`deploymentEnv`): Vite and
   Next load that file themselves, Nuxt does not, and on the first `--start` run the CLI has
-  written it but has not loaded it into the environment it hands Nuxt.
+  written it but has not loaded it into the environment it hands Nuxt. When the server starts, Nuxt puts
+  `NUXT_PUBLIC_CONVEX_URL` over the resolved value, so the startup line and the warnings name that one, and
+  the runtime strips a trailing slash from it as the module does at build time.
 - **Opt-out** · `convex.exclude` leaves out every registration whose name, as the app would see it,
   a string or pattern names: app and Nitro auto-imports, components, the `convex-auth` middleware
   (`registeredAs`, `isExcluded` in `src/registry.ts`). A module building on this one registers its
@@ -942,12 +980,15 @@ so none can be "restored" by syncing.
 ##### A-11 — Convex-aware CSP and `nuxt-security` route rules
 
 - **Port** · [`nuxt/csp.ts`](./src/runtime/nuxt/csp.ts), [`nuxt/security.ts`](./src/runtime/nuxt/security.ts)
-- **Pinned by** · `test/unit/csp.test.ts`, `test/unit/security-plugin.test.ts`, `test/module/registration.test.ts`, `test/e2e/security-off.test.ts`
+- **Pinned by** · `test/unit/csp.test.ts` (among them "gives a route with its own default-src that list plus the Convex origins"), `test/unit/security-plugin.test.ts`, `test/module/registration.test.ts`, `test/e2e/security-off.test.ts`
 - **Why** · Convex needs its deployment origin in `connect-src` and its storage origin in the
   resource directives, or a default `nuxt-security` CSP silently breaks the app. `csp.ts` holds
   import-free pure helpers; `security.ts` is the Nitro plugin merging them into `nuxt-security`'s
   route rules. Registered only when the app has `nuxt-security` installed. `module.ts` also gives
-  `nuxt-security` defaults for `nuxt dev`, which keep a local server working.
+  `nuxt-security` defaults for `nuxt dev`, which keep a local server working. In dev a `connect-src`
+  nothing restricts stays unset, for the HMR and devtools sockets. Writing `connect-src` and `media-src`
+  on `/**` ends the browser's fallback to `default-src` on every route, so a route with its own
+  `default-src` gets the two written from that list, and under `'none'` they stay closed.
 
 ##### A-12 — `convex-auth` route middleware and its redirect guard
 
@@ -983,17 +1024,25 @@ so none can be "restored" by syncing.
 
 - **Port** · [`better-auth/vue/cross-domain.ts`](./src/runtime/better-auth/vue/cross-domain.ts) —
   `consumeCrossDomainOneTimeToken`'s optional `callbackRoute`, wired from the module option
-  `convex.betterAuth.crossDomainCallbackRoute`
+  `convex.betterAuth.crossDomainCallbackRoute`;
+  [`better-auth/vue/one-time-token.ts`](./src/runtime/better-auth/vue/one-time-token.ts), run before the
+  router by [`better-auth/nuxt/one-time-token.client.ts`](./src/runtime/better-auth/nuxt/one-time-token.client.ts)
 - **Pinned by** · `test/nuxt/auth/vue/cross-domain.test.ts` — "consumes the token on the
   configured callback route…", "scrubs but does not exchange the token outside the configured
-  callback route", "warns instead of throwing when updating the session fails";
+  callback route", "warns instead of throwing when updating the session fails", "exchanges a token taken
+  out of the URL and the payload before the router ran", "warns when the exchange completes with no
+  callback route configured"; `test/e2e/lazy-auth-client.test.ts` — "keeps a one-time token out of the URL the
+  router writes back";
   `test/unit/auth/vue/plugin-client.test.ts` pins that it is off by default
 - **On sync** · keep. Off by default, so upstream behaviour is the default
 - **Why** · the token is exchanged on **any** URL, with no state or origin binding, so sign-in
   completes on whatever page receives it. The protocol deliberately is not bound to the initiating
   browser — magic-link flows finish in another browsing context, hence `skipStateCookieCheck`
   in the server plugin — so a client-side nonce would break legitimate flows. Restricting the
-  exchange to one route is the additive mitigation. Three smaller guards sit alongside: an early
+exchange to one route is the additive mitigation. Without it, an exchange warns, in production too.
+  The token leaves the address before Nuxt's router starts: the router's first navigation writes the
+  URL it read back into the history. The module can't know this early which plugins the client has, so the
+  token leaves the URL in every app with Better Auth: a page can't read an `ott` query parameter of its own. Three smaller guards sit alongside: an early
   return when the aliased client has no cross-domain plugin (upstream assumes it is installed);
   a catch so an exchange failure warns instead of breaking app startup; and `updateSession()`
   is **awaited**, where upstream fires and forgets. The catch is the reason: a promise nobody
@@ -1018,7 +1067,9 @@ so none can be "restored" by syncing.
   concern the module's own route rather than the app's CSP. The handler resolves the site URL
   through `convexBetterAuthNuxt` (private runtime key, then public, then env) rather than reading one
   key — a build without the URL, configured at start-up through
-  `NUXT_PUBLIC_CONVEX_SITE_URL`, reaches only the public key. It also refuses a request whose
+  `NUXT_PUBLIC_CONVEX_SITE_URL`, reaches only the public key. The protocol it forwards is `x-forwarded-proto` when that
+  says `http` or `https`: behind a proxy that ends TLS, Nitro's own URL reads `http`, where Next's request
+  URL already has the visitor's scheme. It also refuses a request whose
   URL-normalised path differs from the routed one: Nitro routes the raw path, so
   `/api/auth/../../x` matches the route and would be forwarded as `/x` — any HTTP action on the
   site origin, through the app's origin. Next normalises before routing; upstream's handler never
@@ -1056,6 +1107,22 @@ so none can be "restored" by syncing.
   sessions are left off when Better Auth is on, because its plugins replace the client plugin
   this one reads.
 
+##### A-22 — a response stored for every visitor carries no session
+
+- **Port** · `isStoredForEveryone` in [`better-auth/nuxt/shared-render.ts`](./src/runtime/better-auth/nuxt/shared-render.ts),
+  read by both integrations' server code; [`nuxt/private-response.ts`](./src/runtime/nuxt/private-response.ts) —
+  `markPrivateResponse` and the Nitro plugin, registered by `registerPrivateResponses` in [`src/module.ts`](./src/module.ts)
+- **Pinned by** · `test/unit/private-response.test.ts`; `test/unit/auth/nuxt/server.test.ts` — "has no token on
+  a response stored for every visitor"; `test/unit/convex-auth/nuxt-server.test.ts` — "neither reads nor refreshes
+  the session on a response stored for every visitor"; `test/e2e/convex-auth-session.test.ts`
+- **On sync** · keep. Next makes a route that reads cookies dynamic, so upstream needs neither half
+- **Why** · a Nuxt route rule (`swr`, `isr`, `cache`, `prerender`) can store a page whatever it read, and Nitro's
+  cached handler keeps `event.context`, so one visitor's token or refreshed cookies could reach the next. Such a
+  response is produced signed out, and the browser loads its own session after hydration. A cache that varies on
+  `Cookie` holds one entry per visitor and is left alone. Any other response that carries a token or sets a session
+  cookie is marked and sent `private, no-store`, after the page and the route rules have set their own caching
+  headers. A handler that sends its response itself, such as a proxy or a redirect, is covered through `writeHead`.
+
 #### Tooling
 
 ##### A-15 — Nuxt DevTools panel
@@ -1071,13 +1138,14 @@ so none can be "restored" by syncing.
 - **Port** · [`nuxt/composables/use-async-paginated-query.ts`](./src/runtime/nuxt/composables/use-async-paginated-query.ts)
   — `useAsyncPaginatedQuery` / `useConvexAsyncPaginatedQuery`, returning `usePaginatedQuery`'s
   `{ results, status, isLoading, loadMore }` plus `{ error, refresh }`; exported from `nuxt/app.ts`
-- **Pinned by** · `test/nuxt/use-async-paginated-query.test.ts`, `test/nuxt/public-surface.test.ts`
+- **Pinned by** · `test/nuxt/use-async-paginated-query.test.ts` (among them "keeps it through a browser refresh, and loadMore waits for the live page", "does not bring it back when the live query fails later"), `test/nuxt/public-surface.test.ts`
 - **Why** · A-04 for lists: the first page is fetched with `fetchQuery` during SSR
   (`paginationOpts: { numItems, cursor: null }`) and hydrated from the payload; on the client
   `usePaginatedQuery` takes over and its first page replaces the server one. Client-side
   navigation fetches nothing over HTTP — a one-shot page could not be deduplicated against the
   subscription, whose args carry the pagination id. The query error lands in `error` rather than
-  being thrown, as in A-04.
+  being thrown, as in A-04. The server page stays through a `refresh` in the browser and is retired for
+  good once the live query has a page; `loadMore` does nothing until then.
 
 ##### A-17 — `<ConvexImage>`
 
@@ -1246,20 +1314,22 @@ and its marker.
 - **Kind** · a status stuck at not-ok
 - **Upstream** · `@convex-dev/rate-limiter@0.5.0` `react/index.ts` — the retry effect depends on `status.ok` and `status.retryAt` only
 - **Port** · [`rate-limiter/vue/index.ts`](./src/runtime/rate-limiter/vue/index.ts)
-- **Pinned by** · `test/plain-vue/rate-limiter.test.ts` — "keeps waiting when the retry timer fires a moment early"
+- **Pinned by** · `test/plain-vue/rate-limiter.test.ts` — "keeps waiting when the retry timer fires a moment early", "waits in steps when the retry is further away than a timer can hold"
 - **Reported** · not yet
 - **On sync** · drop the entry once upstream re-arms the timer after each refresh
 - **Why** · a fixed window's `retryAt` is the window's end, the same number whenever it is
   computed. A timer that fires a moment before it recomputes a not-ok status with that same
   `retryAt`, so the effect keyed on the two never runs again and the button stays disabled until
-  something else re-renders. The port re-runs the watcher after every refresh.
+  something else re-renders. The port re-runs the watcher after every refresh. A browser timer also
+  holds at most 2^31 - 1 ms, about 25 days, and fires at once when asked for more, so upstream
+  re-renders in a loop while a longer wait lasts. The port waits in steps of that length.
 
 #### F-09 — a refreshed session ID reaches the session client
 
 - **Kind** · calls under a stale session
 - **Upstream** · `convex-helpers@0.1.140` `react/sessions.ts` — `refreshSessionId` sets the stored ID only
 - **Port** · [`convex-helpers/vue/sessions.ts`](./src/runtime/convex-helpers/vue/sessions.ts)
-- **Pinned by** · `test/plain-vue/convex-helpers-sessions.test.ts` — "a refresh reaches the session client too", "a store that already holds an ID passes it to the session client"
+- **Pinned by** · `test/plain-vue/convex-helpers-sessions.test.ts` — "a refresh reaches the session client too", "a store that already holds an ID passes it to the session client", "a store switched to later gets an ID of its own, and passes it to the session client"
 - **Reported** · not yet
 - **On sync** · drop the entry once upstream keeps the client's ID in step with the provider's
 - **Why** · `SessionProvider` tells a `ConvexReactSessionClient` about an ID only when it
@@ -1267,21 +1337,158 @@ and its marker.
   provider. After `refreshSessionId` the components use the new ID while the client's
   `sessionQuery`, `sessionMutation` and `sessionAction` keep the old one. The same happens when
   the store already holds an ID other than the client's, such as after a switch to another
-  `storageKey`. The port passes every ID the provider settles on to the client.
+  `storageKey`. The port passes every ID the provider settles on to the client. The client's own ID
+  starts only the first store: written to an empty store switched to later, it would put two storage
+  keys on one session.
 
-#### F-10 — a session ID without `crypto.randomUUID`
+#### F-10 — random IDs without `crypto.randomUUID`
 
 - **Kind** · a crash on an insecure origin
-- **Upstream** · `convex-helpers@0.1.140` `react/sessions.ts` — the default ID generator and `ConvexReactSessionClient` call `crypto.randomUUID`
-- **Port** · `randomSessionId` in [`convex-helpers/vue/sessions.ts`](./src/runtime/convex-helpers/vue/sessions.ts)
-- **Pinned by** · `test/plain-vue/convex-helpers-sessions.test.ts` — "makes a UUID without crypto.randomUUID"
+- **Upstream** · `convex-helpers@0.1.140` `react/sessions.ts` — the default ID generator and `ConvexReactSessionClient`; `@convex-dev/presence@0.4.1` `react/index.ts` — the instance ID
+- **Port** · `randomId` in [`vue/random-id.ts`](./src/runtime/vue/random-id.ts)
+- **Pinned by** · `test/plain-vue/convex-helpers-sessions.test.ts` — "makes a UUID without crypto.randomUUID"; `test/plain-vue/presence.test.ts` — "starts on a page without crypto.randomUUID"
 - **Reported** · not yet
-- **On sync** · drop the entry once upstream has a fallback
+- **On sync** · drop the entry once both upstreams have a fallback
 - **Why** · browsers expose `crypto.randomUUID` only in a secure context, so on an `http://`
-  address other than localhost, such as a phone on the dev server over the LAN, the provider
-  throws on mount. The port builds the same UUID v4 from `crypto.getRandomValues`, which every
-  context has. Upstream's own cache already falls back, to `Math.random`, which a session ID
-  should not use.
+  address other than localhost, such as a phone on the dev server over the LAN, the session provider
+  and `usePresence` throw on mount. The port builds the same UUID v4 from `crypto.getRandomValues`,
+  which every context has. The convex-helpers query cache already falls back, to `Math.random`, which
+  a session ID should not use.
+
+#### F-11 — the server's `isAuthenticated` asks the deployment before it trusts a cached token
+
+- **Kind** · an answer from a cookie alone
+- **Upstream** · `@convex-dev/better-auth@0.13.1` `nextjs/index.ts` — `isAuthenticated`
+- **Port** · [`better-auth/nuxt/server.ts`](./src/runtime/better-auth/nuxt/server.ts)
+- **Pinned by** · `test/unit/auth/nuxt/server.test.ts` — "isAuthenticated asks the deployment before it trusts a cached token", "keeps a cached token apart from the ones the deployment issued"
+- **Reported** · not yet
+- **On sync** · keep until upstream checks the cached token
+- **Why** · with `jwtCache` on, the token comes from a cookie, and upstream answers from its presence.
+  A route guard needs the session's real state, so the port asks the deployment for a token before
+  it answers yes. Queries and mutations keep the cached token, since the deployment checks it on each
+  call. Without `jwtCache` nothing changes.
+
+#### F-12 — one visitor's refresh does not wait for another's
+
+- **Kind** · requests queued behind each other
+- **Upstream** · `@convex-dev/auth@2.1.0` `ssr/nextjs/index.tsx` and `ssr/handlers.ts` — one `ConvexHttpClient` per server
+- **Port** · [`convex-auth/nuxt/server.ts`](./src/runtime/convex-auth/nuxt/server.ts) — `newSession`, `use`
+- **Pinned by** · `test/unit/convex-auth/nuxt-server.test.ts` — "does not make one visitor's refresh wait for another's"
+- **Reported** · not yet
+- **On sync** · drop the entry once upstream passes `skipQueue` or builds a client per request
+- **Why** · a `ConvexHttpClient` runs its mutations one at a time. Shared by every request of the
+  server, one slow refresh holds up all the others. The port passes `skipQueue` for its own refresh
+  and builds the upstream handlers per request.
+
+#### F-13 — a refresh the deployment did not answer does not fail the page
+
+- **Kind** · a transient failure answered with an error page
+- **Upstream** · `@convex-dev/auth@2.1.0` `ssr/nextjs/index.tsx` — `convexAuthNextjsProxy` awaits `getToken()`
+- **Port** · [`convex-auth/nuxt/server.ts`](./src/runtime/convex-auth/nuxt/server.ts) — `sessionToken`
+- **Pinned by** · `test/unit/convex-auth/nuxt-server.test.ts` — "renders with the token it has when the refresh fails"
+- **Reported** · not yet
+- **On sync** · keep until upstream catches the failure
+- **Why** · the proxy runs on every request, so while the deployment is unreachable a visitor with a
+  token near expiry gets an error on public pages too. The port logs the failure, leaves the cookies
+  for the next refresh, and renders with the token while it is still valid.
+
+#### F-14 — a paginated query reset after `InvalidCursor` is a new pagination
+
+- **Kind** · a reset that never ends
+- **Upstream** · `convex-helpers@0.1.140` `react.ts` and `react/cache/hooks.ts` — `usePaginatedQuery` resets with the same pagination id
+- **Port** · [`convex-helpers/vue/paginated.ts`](./src/runtime/convex-helpers/vue/paginated.ts) — `resetPaginationId`
+- **Pinned by** · `test/plain-vue/convex-helpers.test.ts` — "a first page with an invalid cursor is asked for as a new pagination, once"
+- **Reported** · not yet
+- **On sync** · drop the entry once upstream's reset changes the id
+- **Why** · when the first page itself fails with `InvalidCursor`, the reset asks for the same page
+  with the same arguments, gets the same error, and resets again. `convex/react` gives each reset a
+  new id. The port does the same here.
+
+#### F-15 — `insertAtPosition` groups pages by their Convex values
+
+- **Kind** · a crash on some arguments
+- **Upstream** · `convex@1.52.0` `react/use_paginated_query.ts` — `insertAtPosition` keys the lists with `JSON.stringify`
+- **Port** · [`vue/composables/use-paginated-query.ts`](./src/runtime/vue/composables/use-paginated-query.ts)
+- **Pinned by** · `test/nuxt/use-paginated-query.test.ts` — "insertAtPosition finds a list whose args hold a bigint"
+- **Reported** · not yet
+- **On sync** · drop the entry once upstream encodes the arguments
+- **Why** · `JSON.stringify` throws on a `bigint`, which fails the optimistic update, and writes every
+  `ArrayBuffer` as `{}`, which mixes the pages of two lists. The port runs the arguments through
+  `convexToJson` first.
+
+#### F-16 — a server render does not use Node's `sessionStorage`
+
+- **Kind** · one session ID for all server renders
+- **Upstream** · `convex-helpers@0.1.140` `react/sessions.ts` — checks `typeof sessionStorage`
+- **Port** · [`convex-helpers/vue/sessions.ts`](./src/runtime/convex-helpers/vue/sessions.ts) — `browserSessionStorage`
+- **Pinned by** · `test/unit-server/convex-helpers.test.ts` — "gives each server render a session ID of its own where Node has a sessionStorage"
+- **Reported** · not yet
+- **On sync** · drop the entry once upstream checks for a browser
+- **Why** · recent Node versions define `sessionStorage` for the whole process, so without
+  `ssrFriendly` every server render reads the ID the first one stored. The port uses it only in a
+  browser.
+
+#### F-17 — `<AuthBoundary>` runs `onUnauth` when the session request fails
+
+- **Kind** · a visitor left on a blank page
+- **Upstream** · `@convex-dev/better-auth@0.13.1` `react/index.tsx` — `AuthBoundary` awaits `authClient.getSession()` before `onUnauth`
+- **Port** · [`better-auth/vue/auth-boundary.ts`](./src/runtime/better-auth/vue/auth-boundary.ts)
+- **Pinned by** · `test/nuxt/auth/vue/auth-boundary.test.ts` — "calls onUnauth when the session request fails"
+- **Reported** · not yet
+- **On sync** · drop the entry once upstream catches the rejection
+- **Why** · the request only lets the server clear an invalid cookie. When it rejects, upstream never
+  calls `onUnauth`, so the redirect to the sign-in page does not happen.
+
+#### F-18 — a session request that failed keeps the server's token
+
+- **Kind** · a transient failure read as a signed-out session
+- **Upstream** · `@convex-dev/better-auth@0.13.1` `react/index.tsx` — the effect that drops the initial token once the session settles
+- **Port** · [`better-auth/vue/use-better-auth.ts`](./src/runtime/better-auth/vue/use-better-auth.ts)
+- **Pinned by** · `test/unit/auth/vue/use-better-auth.test.ts` — "keeps the server's token when the session request fails, until one answers"
+- **Reported** · not yet
+- **On sync** · keep; if upstream handles failed session requests, compare before dropping the entry
+- **Why** · Better Auth's session store settles without data on any failure, a 503 as well as a 401.
+  Upstream then drops the token the server prefetched, and one failed request signs the page out. As in
+  F-05, only an answer without an error or a 401 says there is no session. A 401 for the token itself then
+  ends the wait, and the session settles signed out.
+
+#### F-19 — signing in over a session moves the connection to the new one
+
+- **Kind** · a connection left on the old identity
+- **Upstream** · `@convex-dev/auth@2.1.0` `react/client.tsx` — `useAuth` returns the same `fetchAccessToken` for every session
+- **Port** · [`convex-auth/vue/client.ts`](./src/runtime/convex-auth/vue/client.ts) — `authVersion`, from [`vue/token-claims.ts`](./src/runtime/vue/token-claims.ts)
+- **Pinned by** · `test/plain-vue/convex-auth.test.ts` — "authVersion changes with the session, not with a refresh of it"
+- **Reported** · not yet
+- **On sync** · drop the entry once upstream re-authenticates on a new session
+- **Why** · the Convex client asks for a token when `isAuthenticated` or the fetcher changes. A sign-in
+  while signed in changes neither, so queries keep running as the first user until the next token
+  refresh. The port passes the session the access token names (`sub`) as `authVersion` (N-13).
+
+#### F-20 — a revoked session's sign-out does not end the session after it
+
+- **Kind** · a race between two sessions
+- **Upstream** · `@convex-dev/auth@2.1.0` `react/client.tsx` — `SessionWatcher`; `methods/email-password/react.tsx` — `useCompletePasswordRecovery`
+- **Port** · [`convex-auth/vue/client.ts`](./src/runtime/convex-auth/vue/client.ts) — `useSessionWatcher`; [`convex-auth/vue/methods/email-password.ts`](./src/runtime/convex-auth/vue/methods/email-password.ts)
+- **Pinned by** · `test/plain-vue/convex-auth.test.ts` — "keeps a new session stored just before the old one is reported gone"; `test/plain-vue/convex-auth-email-password.test.ts` — "a signed-in visitor reads as loading until the new session is stored"
+- **Reported** · not yet
+- **On sync** · drop the entry once upstream ties the sign-out to the session it watched
+- **Why** · recovery revokes the visitor's other sessions and creates a new one. The watcher signs out
+  whatever session the client holds when the old one is reported gone, which may already be the new
+  one. The port signs out only the session it watched, and recovery runs as a pending sign-in, which
+  the watcher does not watch.
+
+#### F-21 — a refresh does not overwrite a newer session
+
+- **Kind** · a race between a refresh and a sign-in
+- **Upstream** · `@convex-dev/auth@2.1.0` `react/index.tsx` and `browser/sessionManager.ts` — the refresh result is stored without a check
+- **Port** · [`convex-auth/vue/index.ts`](./src/runtime/convex-auth/vue/index.ts) — `refreshSession`
+- **Pinned by** · `test/plain-vue/convex-auth.test.ts` — "a refresh that returns after another sign-in keeps the newer session"
+- **Reported** · not yet
+- **On sync** · drop the entry once upstream compares before it stores
+- **Why** · a refresh reads the refresh token, asks the deployment, and stores the answer. A sign-in
+  stored meanwhile, here or in another tab, is then overwritten by the old session. The port reads the
+  stored token again after the answer and keeps the newer session. Cookie sessions keep the refresh
+  token on the server, out of the browser's reach, so there the race stays until upstream fixes it.
 
 ---
 

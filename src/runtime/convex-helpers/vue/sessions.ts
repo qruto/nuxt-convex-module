@@ -54,8 +54,21 @@ import {
   type UsePaginatedQueryReturnType,
 } from '../../vue/composables/use-paginated-query'
 import { useQuery } from '../../vue/composables/use-query'
+import { randomId } from '../../vue/random-id'
 
 export const DEFAULT_STORAGE_KEY = 'convex-session-id'
+
+// PARITY: F-16
+/**
+ * Fixes an upstream bug: recent Node versions define a `sessionStorage` that
+ * every request of the process shares, so checking for the global alone gives
+ * all visitors of a server render one session ID.
+ */
+function browserSessionStorage(): Storage | null {
+  return import.meta.server || typeof document === 'undefined' || typeof sessionStorage === 'undefined'
+    ? null
+    : sessionStorage
+}
 
 /**
  * Where the session ID is kept: a composable that returns a writable ref of
@@ -177,12 +190,14 @@ export function provideSession(options: MaybeRefOrGetter<SessionProviderOptions>
   const current = () => toValue(options)
   function idGen() {
     // On the server, crypto may not be defined.
-    return (current().idGenerator ?? randomSessionId)() as SessionId
+    return (current().idGenerator ?? randomId)() as SessionId
   }
   const convex = useConvex()
-  const initialValueFor = () => current().ssrFriendly
+  // The client's ID belongs to the first store. A store switched to later gets
+  // an ID of its own, or two storage keys would share one session.
+  const initialValueFor = (firstStore: boolean) => current().ssrFriendly
     ? undefined
-    : convex instanceof ConvexVueSessionClient
+    : firstStore && convex instanceof ConvexVueSessionClient
       ? convex.getSessionId()
       : idGen()
   // Get or set the ID from our desired storage location. A new `useStorage`
@@ -193,10 +208,18 @@ export function provideSession(options: MaybeRefOrGetter<SessionProviderOptions>
   watch(
     [() => current().useStorage, () => current().storageKey ?? DEFAULT_STORAGE_KEY],
     ([useStorage, storeKey]) => {
+      const firstStore = storeScope === undefined
       storeScope?.stop()
       storeScope = effectScope()
       const useStorageOrDefault = useStorage ?? useSessionStorage
-      store.value = storeScope.run(() => useStorageOrDefault(storeKey, initialValueFor()))
+      store.value = storeScope.run(() => useStorageOrDefault(storeKey, initialValueFor(firstStore)))
+      // PARITY: F-09
+      // The ID this store already holds reaches the session client before a
+      // child's first call.
+      const id = store.value!.value
+      if (id && convex instanceof ConvexVueSessionClient && convex.getSessionId() !== id) {
+        convex.setSessionId(id)
+      }
     },
     { immediate: true },
   )
@@ -273,21 +296,6 @@ export function provideSession(options: MaybeRefOrGetter<SessionProviderOptions>
       return current().ssrFriendly
     },
   })
-}
-
-// PARITY: F-10
-/**
- * A random UUID v4: `crypto.randomUUID` where the page has it, and the same
- * format from `crypto.getRandomValues` where it has not, as on an `http://`
- * address other than localhost.
- */
-function randomSessionId(): string {
-  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
-  const bytes = crypto.getRandomValues(new Uint8Array(16))
-  bytes[6] = (bytes[6]! & 0x0F) | 0x40
-  bytes[8] = (bytes[8]! & 0x3F) | 0x80
-  const hex = [...bytes].map(byte => byte.toString(16).padStart(2, '0')).join('')
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`
 }
 
 /**
@@ -514,15 +522,16 @@ export function useSessionStorage(
   initialValue: SessionId | undefined,
 ): Ref<SessionId | undefined> {
   const read = (): SessionId | undefined => {
-    if (typeof sessionStorage !== 'undefined') {
-      const existing = sessionStorage.getItem(key)
+    const storage = browserSessionStorage()
+    if (storage) {
+      const existing = storage.getItem(key)
       if (existing) {
         if (existing === 'undefined') {
           return undefined
         }
         return existing as SessionId
       }
-      if (initialValue !== undefined) sessionStorage.setItem(key, initialValue)
+      if (initialValue !== undefined) storage.setItem(key, initialValue)
     }
     return initialValue
   }
@@ -530,7 +539,7 @@ export function useSessionStorage(
   return computed({
     get: () => value.value,
     set: (next) => {
-      sessionStorage.setItem(key, next!)
+      browserSessionStorage()?.setItem(key, next!)
       value.value = next
     },
   })
@@ -590,7 +599,7 @@ export class ConvexVueSessionClient extends ConvexVueClient {
 
     this.storage
       = options?.storage
-        || (typeof sessionStorage !== 'undefined' ? sessionStorage : null)
+        || browserSessionStorage()
 
     if (options?.sessionId) {
       this.sessionId = options.sessionId
@@ -613,7 +622,7 @@ export class ConvexVueSessionClient extends ConvexVueClient {
           )
         }
         // We have to explicitly set it here so TypeScript won't complain about it being uninitialized.
-        this.sessionId = randomSessionId() as SessionId
+        this.sessionId = randomId() as SessionId
         this.setSessionId(this.sessionId)
       }
     }

@@ -1,3 +1,4 @@
+import { readTokenClaims } from '../../vue/token-claims'
 import { ref, type InjectionKey, type Ref } from 'vue'
 
 // Kept apart from `use-better-auth.ts` so the server plugin can provide a store
@@ -50,17 +51,6 @@ export function hasSessionCookie(cookie: string | undefined): boolean {
 
 /** The version a token holds while the session is still loading. @internal */
 export const PENDING_AUTH_VERSION = '__pending__'
-
-/** A JWT's claims, or `undefined` for a token this can't read. @internal */
-export function readTokenClaims(token: string): { sub?: string, sessionId?: unknown } | undefined {
-  try {
-    const payload = token.split('.')[1]!.replace(/-/g, '+').replace(/_/g, '/')
-    return JSON.parse(atob(payload)) ?? undefined
-  }
-  catch {
-    return undefined
-  }
-}
 
 // Convex JWTs minted by the convex plugin carry the Better Auth session id.
 const getTokenSessionId = (token: string) => {

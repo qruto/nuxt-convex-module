@@ -1,7 +1,7 @@
 // PARITY: A-15
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, posix, win32 } from 'node:path'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DevtoolsServerInfo } from '../../src/devtools/rpc-types'
 import { DEVTOOLS_DOCK_PARAM, DEVTOOLS_UI_ROUTE, RPC_NAMESPACE } from '../../src/devtools/rpc-types'
@@ -13,7 +13,7 @@ vi.mock('@nuxt/kit', () => ({
   runWithNuxtContext: (_nuxt: unknown, fn: () => unknown) => fn(),
 }))
 
-const { setupDevtools } = await import('../../src/devtools/index')
+const { resolvePanelFile, setupDevtools } = await import('../../src/devtools/index')
 
 const base = mkdtempSync(join(tmpdir(), 'convex-devtools-'))
 afterAll(() => rmSync(base, { recursive: true, force: true }))
@@ -33,7 +33,8 @@ function fakeEnv(resolverBase: string, baseURL = '/') {
     devtools: { extendServerRpc: vi.fn() },
     options: { app: { baseURL, buildAssetsDir: '/_nuxt/' } },
   }
-  const resolver = { resolve: (path: string) => join(resolverBase, path) }
+  // Forward slashes on Windows too, as `createResolver` from `@nuxt/kit` returns.
+  const resolver = { resolve: (path: string) => join(resolverBase, path).replaceAll('\\', '/') }
   return { hooks, nuxt, resolver }
 }
 
@@ -45,7 +46,7 @@ const info: DevtoolsServerInfo = {
   siteUrl: '',
   rootDir: base,
   functionsDir: 'convex',
-  integrations: { betterAuth: false, clerk: false, auth0: false, polar: false, security: false },
+  integrations: { convexAuth: false, betterAuth: false, clerk: false, auth0: false, polar: false, security: false },
 }
 
 const v3 = { version: '3.4.4', packagePath: '' }
@@ -81,6 +82,16 @@ describe('setupDevtools', () => {
     const escape = await get(`${DEVTOOLS_UI_ROUTE}/..%2fsecret.txt`)
     expect(escape.status).toBe(404)
     expect(await escape.text()).not.toContain('outside the panel')
+  })
+
+  it.each([
+    ['Windows', win32, 'C:/app/devtools-client', 'C:\\app\\devtools-client\\'],
+    ['POSIX', posix, '/app/devtools-client', '/app/devtools-client/'],
+  ])('finds a panel file under a forward-slash root on %s, and nothing outside it', (_, path, root, folder) => {
+    expect(resolvePanelFile(root, '/', path)).toBe(`${folder}index.html`)
+    expect(resolvePanelFile(root, '/icon.svg', path)).toBe(`${folder}icon.svg`)
+    expect(resolvePanelFile(root, '/../secret.txt', path)).toBeUndefined()
+    expect(resolvePanelFile(root, '/../devtools-client-other/index.html', path)).toBeUndefined()
   })
 
   it('proxies the panel to the local dev server when the built client is absent', () => {

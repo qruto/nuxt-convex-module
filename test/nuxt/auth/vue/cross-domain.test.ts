@@ -126,7 +126,7 @@ describe('auth/vue/cross-domain', () => {
     }
   })
 
-  it('warns, in dev, when the exchange completes with no callback route configured', async () => {
+  it('warns when the exchange completes with no callback route configured', async () => {
     const { consumeCrossDomainOneTimeToken } = await loadModule()
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {})
     mockVerify.mockResolvedValue({ data: { session: { token: 'session-token' } } })
@@ -137,6 +137,31 @@ describe('auth/vue/cross-domain', () => {
     expect(mockVerify).toHaveBeenCalledTimes(1)
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('crossDomainCallbackRoute'))
     warnSpy.mockRestore()
+  })
+
+  // The router writes the first URL it read back into the history.
+  it('exchanges a token taken out of the URL and the payload before the router ran', async () => {
+    const { takeOneTimeToken, hasOneTimeToken } = await import('../../../../src/runtime/better-auth/vue/one-time-token')
+    const { consumeCrossDomainOneTimeToken } = await loadModule()
+    mockVerify.mockResolvedValue({ data: { session: { token: 'session-token' } } })
+    window.history.replaceState({ position: 3 }, '', 'https://nuxt-convex-module.localhost/auth/callback?ott=one-time-token&next=1')
+
+    expect(takeOneTimeToken('/auth/callback?ott=one-time-token&next=1')).toBe('/auth/callback?next=1')
+    expect(window.location.search).toBe('?next=1')
+    expect(window.history.state).toEqual({ position: 3 })
+    expect(hasOneTimeToken()).toBe(true)
+
+    await consumeCrossDomainOneTimeToken({ callbackRoute: '/auth/callback' })
+    expect(mockVerify).toHaveBeenCalledWith({ token: 'one-time-token' })
+    expect(hasOneTimeToken()).toBe(false)
+  })
+
+  it('leaves a URL without a token as it is', async () => {
+    const { takeOneTimeToken, hasOneTimeToken } = await import('../../../../src/runtime/better-auth/vue/one-time-token')
+    expect(takeOneTimeToken('/profile?tab=%20a')).toBe('/profile?tab=%20a')
+    expect(takeOneTimeToken(undefined)).toBeUndefined()
+    expect(takeOneTimeToken('//')).toBe('//')
+    expect(hasOneTimeToken()).toBe(false)
   })
 
   it('no-ops when the OTT exchange does not return a session token', async () => {

@@ -5,6 +5,10 @@ import { authClient } from '#convex/auth-client'
 
 const { isAuthenticated, isLoading } = useBetterAuth()
 const signIn = () => authClient.signIn.email({ email: 'ada@example.com', password: 'correct horse' })
+async function signInAndOpen() {
+  await signIn()
+  await navigateTo('/dashboard')
+}
 </script>
 
 <template>
@@ -13,6 +17,9 @@ const signIn = () => authClient.signIn.email({ email: 'ada@example.com', passwor
   </p>
   <button @click="signIn">
     Sign in
+  </button>
+  <button @click="signInAndOpen">
+    Open the dashboard
   </button>
   <NuxtLink to="/dashboard">
     Dashboard

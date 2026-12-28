@@ -5,9 +5,10 @@ const adapters = computed(() => {
   const integrations = state.info?.integrations
   if (!integrations) return []
   return [
-    { name: 'Better Auth', enabled: integrations.betterAuth, observable: true },
-    { name: 'Clerk', enabled: integrations.clerk, observable: false },
-    { name: 'Auth0', enabled: integrations.auth0, observable: false },
+    { name: 'Convex Auth', enabled: integrations.convexAuth },
+    { name: 'Better Auth', enabled: integrations.betterAuth },
+    { name: 'Clerk', enabled: integrations.clerk },
+    { name: 'Auth0', enabled: integrations.auth0 },
   ].filter(adapter => adapter.enabled)
 })
 
@@ -41,7 +42,7 @@ const authBadge = computed(() => {
       <span
         v-else
         class="op50"
-      >No auth integration enabled.</span>
+      >{{ state.info ? 'No auth integration enabled.' : 'Waiting for the dev server…' }}</span>
     </NCard>
 
     <NCard
@@ -60,8 +61,9 @@ const authBadge = computed(() => {
       n="blue"
       icon="carbon-information"
     >
-      Auth state isn't observable for this adapter yet — Clerk and Auth0 provide
-      their state at component level, which the DevTools bridge can't reach.
+      Auth state isn't observable here. Clerk, Auth0 and a component that calls
+      <code>provideConvexAuth()</code> provide it at component level, which the
+      DevTools bridge can't reach.
     </NTip>
   </div>
 </template>

@@ -72,9 +72,26 @@ describe('better-auth server plugin on an ordinary SSR request', () => {
   })
 })
 
+// PARITY: A-22
+describe('a page stored for every visitor', () => {
+  it.each([
+    ['isr', { isr: 60 }],
+    ['swr', { cache: { swr: true, maxAge: 60 } }],
+  ])('never prefetches a token under an %s rule', async (_name, routeRules) => {
+    state.value = null
+    getToken.mockClear()
+    event.context = { _nitro: { routeRules } }
+    await setup({ vueApp: { provide: vi.fn() }, hook: vi.fn(), hooks })
+    expect(getToken).not.toHaveBeenCalled()
+    expect(state.value).toBeNull()
+    event.context = {}
+  })
+})
+
 // PARITY: D-18
 describe('the no-session flag the browser waits on', () => {
   beforeEach(() => {
+    getToken.mockReset()
     state.value = null
     noSession.value = false
     delete requestHeaders.cookie

@@ -1,5 +1,6 @@
 import type { AuthClient } from '#convex/auth-client'
 import { loadAuthClient } from './auth-client-loader'
+import { consumeOneTimeToken } from './one-time-token'
 
 /**
  * An {@link AuthClient} that also includes the `crossDomainClient()` plugin.
@@ -80,13 +81,11 @@ export async function consumeCrossDomainOneTimeToken(
   if (typeof window === 'undefined' || !window.location?.href) {
     return
   }
-  const url = new URL(window.location.href)
-  const token = url.searchParams.get('ott')
-  if (!token) return
   // Scrubbed before anything loads: a chunk request must not carry the live
   // token in its `Referer`.
-  url.searchParams.delete('ott')
-  window.history.replaceState({}, '', url)
+  const found = consumeOneTimeToken()
+  if (!found) return
+  const { token, url } = found
   // PARITY: D-18
   // The one place startup waits for the client: the token is exchanged
   // before the first `setAuth`. A chunk that fails is asked for once more;
@@ -126,10 +125,10 @@ async function exchangeOneTimeToken(
     )
     return
   }
-  // Port-only, dev only: with no callback route, this exchange completes
-  // sign-in on whatever page received the link. Say so once, where it
-  // happens, so the option is found before production.
-  if (import.meta.dev && !options.callbackRoute) {
+  // Port-only: with no callback route, this exchange completes sign-in on
+  // whatever page received the link. Said in production too, where the
+  // missing option matters.
+  if (!options.callbackRoute) {
     console.warn(
       `[nuxt-convex-module] Exchanged a cross-domain one-time token on "${url.pathname}" with no \`convex.betterAuth.crossDomainCallbackRoute\` set — any page can complete sign-in. Restrict it to your callback route.`,
     )

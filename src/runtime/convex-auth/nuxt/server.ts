@@ -30,7 +30,9 @@ import { ConvexHttpClient } from 'convex/browser'
 import { getFunctionName } from 'convex/server'
 import type { RequestEvent } from 'nuxt/schema'
 import { deleteCookie, getCookie, setCookie } from 'nuxt/server'
+import { isStoredForEveryone } from '../../better-auth/nuxt/shared-render'
 import { getConvexRuntimeConfig } from '../../nuxt/config'
+import { markPrivateResponse } from '../../nuxt/private-response'
 
 /**
  * Configuration for {@link setupConvexAuthNuxt}: upstream's
@@ -116,11 +118,13 @@ class EventCookieStore implements CookieStore {
 
   set(name: string, value: string, options?: CookieOptions): void {
     this.#overlay.set(name, value)
+    markPrivateResponse(this.#event)
     setCookie(this.#event, name, value, options)
   }
 
   delete(name: string, options?: CookieDeleteOptions): void {
     this.#overlay.set(name, null)
+    markPrivateResponse(this.#event)
     deleteCookie(this.#event, name, options)
   }
 }
@@ -163,7 +167,10 @@ export function setupConvexAuthNuxt(config: ConvexAuthNuxtConfig) {
     const httpClient = new ConvexHttpClient(convexUrl)
     return {
       httpClient,
-      server: setupConvexAuthServer({
+      // PARITY: F-12
+      // Built per request: upstream's refresh and sign-out handlers each
+      // share one client, whose mutations wait for each other.
+      server: () => setupConvexAuthServer({
         convexUrl,
         refreshSession: config.refreshSession,
         signOut: config.signOut,
@@ -183,22 +190,48 @@ export function setupConvexAuthNuxt(config: ConvexAuthNuxtConfig) {
 
   const newSession = (cookies: CookieStore) =>
     new ServerAuthSession({
+      // PARITY: F-12
+      // Fixes an upstream bug: a shared `ConvexHttpClient` runs mutations one
+      // at a time, so one slow refresh would hold up every other visitor's.
       refreshSession: refreshToken =>
-        use().httpClient.mutation(config.refreshSession, { refreshToken }),
+        use().httpClient.mutation(config.refreshSession, { refreshToken }, { skipQueue: true }),
       cookies,
       cookieOptions,
     })
 
+  /** The session's access token, refreshed if near expiry, which rewrites the cookies. */
+  async function sessionToken(event: ConvexAuthNuxtEvent): Promise<string | null> {
+    // PARITY: A-22
+    // A response stored for every visitor is produced signed out, and must
+    // not carry one visitor's cookies.
+    if (isStoredForEveryone(event)) return null
+    try {
+      return await newSession(new EventCookieStore(event)).getToken()
+    }
+    catch (error) {
+      // PARITY: F-13
+      // Fixes an upstream bug: a refresh the deployment did not answer fails
+      // the whole request there, public pages included. The cookies stay, so
+      // the browser or the next request can refresh. The token near expiry is
+      // still good until then.
+      console.warn('[nuxt-convex-module] Failed to refresh the Convex Auth session:', error)
+      const token = getCookie(event, AUTH_JWT_COOKIE)
+      return token && !isTokenExpiring(token, 0) ? token : null
+    }
+  }
+
   /**
    * Refreshes the session up front, so the render and the server routes
    * after it see a fresh token. The module runs it as server middleware on
-   * every request but the auth routes, which own their cookies.
+   * every request but the auth routes, which own their cookies. The app's own
+   * `server/middleware` files run before the module's, so one that reads the
+   * session awaits this first. A second call on the same request does nothing.
    */
   async function convexAuthNuxtProxy(event: ConvexAuthNuxtEvent): Promise<void> {
-    const session = newSession(new EventCookieStore(event))
+    if (contextOf(event).convexAuth) return
     let authenticated: Promise<boolean> | undefined
     contextOf(event).convexAuth = {
-      token: await session.getToken(), // refresh if near expiry, rewriting cookies
+      token: await sessionToken(event),
       isAuthenticatedFunctionName: getFunctionName(config.isAuthenticated),
       isAuthenticated: () => authenticated ??= isAuthenticatedNuxt(event),
     }
@@ -215,6 +248,8 @@ export function setupConvexAuthNuxt(config: ConvexAuthNuxtConfig) {
    * {@link isAuthenticatedNuxt} instead, which verifies against the backend.
    */
   async function convexAuthNuxtAccessToken(event: Pick<RequestEvent, 'req' | 'context'>): Promise<string | null> {
+    // PARITY: A-22
+    if (isStoredForEveryone(event)) return null
     const refreshed = contextOf(event).convexAuth
     const token = refreshed ? refreshed.token : getCookie(event, AUTH_JWT_COOKIE) ?? null
     if (token === null) return null
@@ -230,9 +265,9 @@ export function setupConvexAuthNuxt(config: ConvexAuthNuxtConfig) {
     return use().checkAuthenticated(await convexAuthNuxtAccessToken(event))
   }
 
-  const refreshHandler: RequestHandler = request => use().server.refreshHandler(request)
-  const signOutHandler: RequestHandler = request => use().server.signOutHandler(request)
-  const convexProxyHandler: RequestHandler = request => use().server.convexProxyHandler(request)
+  const refreshHandler: RequestHandler = request => use().server().refreshHandler(request)
+  const signOutHandler: RequestHandler = request => use().server().signOutHandler(request)
+  const convexProxyHandler: RequestHandler = request => use().server().convexProxyHandler(request)
 
   return {
     refreshHandler,

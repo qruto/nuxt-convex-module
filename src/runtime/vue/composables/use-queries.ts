@@ -1,6 +1,7 @@
 import type { Value } from 'convex/values'
 import { onScopeDispose, shallowRef, toValue, watchEffect, type MaybeRefOrGetter, type ShallowRef } from 'vue'
 import { useConvexOrThrow } from '../client'
+import { plainArgs } from '../query-values'
 import { QueriesObserver, type CreateWatch, type SubscribeToPaginatedQueryOptions } from '../queries-observer'
 import type { QueryJournal } from 'convex/browser'
 import type { FunctionReference, FunctionReference_future } from 'convex/server'
@@ -101,7 +102,10 @@ export function useQueriesHelper(
   // so a single watchEffect re-runs the same reconciliation whenever the
   // reactive `queries` input changes.
   watchEffect((onCleanup) => {
-    const currentQueries = toValue(queries)
+    // PARITY: D-24
+    const currentQueries = Object.fromEntries(
+      Object.entries(toValue(queries)).map(([key, request]) => [key, { ...request, args: plainArgs(request.args) }]),
+    )
 
     // PARITY: D-01
     // Upstream subscribes inside a passive effect (useEffect), which React
@@ -121,7 +125,7 @@ export function useQueriesHelper(
     results.value = observer.getLocalResults(currentQueries)
 
     const unsubscribe = observer.subscribe(() => {
-      results.value = observer.getLocalResults(toValue(queries))
+      results.value = observer.getLocalResults(currentQueries)
     })
 
     onCleanup(unsubscribe)

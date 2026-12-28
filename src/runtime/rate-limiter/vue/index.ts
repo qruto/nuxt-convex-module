@@ -203,10 +203,11 @@ export function useRateLimit(
     // Fixes an upstream bug: a timer can fire just before `retryAt`, and a
     // fixed window recomputes the very same `retryAt`, so upstream's effect
     // never runs again and the status stays not-ok. Each refresh re-runs
-    // this.
+    // this. The cap keeps a wait longer than a browser timer can hold, which
+    // would fire at once, a chain of long ones.
     watch([() => status.value?.ok, () => status.value?.retryAt, refresh.count], ([ok, retryAt], _previous, onCleanup) => {
       if (ok !== false) return
-      const interval = setTimeout(refresh, retryAt! - Date.now())
+      const interval = setTimeout(refresh, Math.min(retryAt! - Date.now(), 2 ** 31 - 1))
       onCleanup(() => clearTimeout(interval))
     }, { immediate: true })
   }

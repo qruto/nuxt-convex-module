@@ -2,7 +2,8 @@ import type { AuthTokenFetcher } from 'convex/browser'
 import { computed, effectScope, hasInjectionContext, inject, shallowRef, triggerRef, watch, type ComputedRef, type EffectScope, type ShallowRef } from 'vue'
 import type { AuthClient } from '#convex/auth-client'
 import { __resetAuthClientLoaderForTests, isAuthClientDeferred, lazyAuthClient, loadAuthClient, loadedAuthClient, onAuthClient, retryAuthClientLoad } from './auth-client-loader'
-import { BetterAuthTokenStoreKey, clearToken, createBetterAuthTokenStore, PENDING_AUTH_VERSION, readTokenClaims, seedInitialToken, type BetterAuthTokenStore } from './token-store'
+import { BetterAuthTokenStoreKey, clearToken, createBetterAuthTokenStore, PENDING_AUTH_VERSION, seedInitialToken, type BetterAuthTokenStore } from './token-store'
+import { readTokenClaims } from '../../vue/token-claims'
 
 // The browser runs one app, so its store lives at module scope.
 const browserStore = createBetterAuthTokenStore()
@@ -56,6 +57,8 @@ let settledWithoutClient = false
 // Whether the session holds an answer from the client's own store, rather
 // than one it settled on without the client.
 const clientAnswered = shallowRef(false)
+// Whether the client's last session request failed without an answer.
+const requestFailed = shallowRef(false)
 
 type SessionState = BetterAuthSession['value']
 
@@ -92,6 +95,17 @@ const useClientSession = (): BetterAuthSession => {
           return
         }
         settledWithoutClient = false
+        // PARITY: F-18
+        // Fixes an upstream bug: a session request that failed settles without
+        // data, and upstream then drops the server's token and signs out. Only
+        // no error or a 401 says there is no session, so until a request
+        // succeeds the token the server prefetched keeps covering it.
+        const failed = !state.isPending && !state.data && !!state.error && state.error.status !== 401
+        requestFailed.value = failed
+        if (failed && coveredByServerToken()) {
+          session.value = { ...state, isPending: true }
+          return
+        }
         session.value = state
         if (!state.isPending) clientAnswered.value = true
       }, { immediate: true, flush: 'sync' })
@@ -137,9 +151,10 @@ function coveredByServerToken(): boolean {
  * what a guarded navigation or a forced token request decides on, where a
  * session settled without the client (signed out on the server's word)
  * could be stale, as after a sign-in in another tab. A client that fails to
- * load settles the session signed out instead. @internal
+ * load settles the session signed out instead. Resolves to whether the client
+ * answered; without an answer the page keeps what it has. @internal
  */
-export async function clientSessionSettled(): Promise<void> {
+export async function clientSessionSettled(): Promise<boolean> {
   useClientSession()
   try {
     // Asked for once more, as at startup: a first failure may be the one the
@@ -148,14 +163,22 @@ export async function clientSessionSettled(): Promise<void> {
   }
   catch {
     if (!coveredByServerToken()) settle()
-    return
+    return false
   }
-  if (clientAnswered.value) return
-  await new Promise<void>((resolve) => {
-    const stop = watch(clientAnswered, (answered) => {
-      if (!answered) return
+  if (clientAnswered.value) {
+    // Better Auth asks for the session again a moment after a sign-in, so a
+    // navigation right behind one still finds the signed-out answer.
+    const session = useClientSession()
+    if (!session.value.data && !session.value.isPending) await session.value.refetch()
+    return true
+  }
+  // A failed request that leaves the server's token in place is an answer too.
+  if (requestFailed.value) return false
+  return await new Promise<boolean>((resolve) => {
+    const stop = watch([clientAnswered, requestFailed], ([answered, failed]) => {
+      if (!answered && !failed) return
       stop()
-      resolve()
+      resolve(answered)
     })
   })
 }
@@ -338,6 +361,13 @@ export function useBetterAuth(initialToken?: string | null): UseBetterAuthReturn
           cachedToken.value = token
           // Tokens minted in the same second are identical, and the version moved.
           triggerRef(cachedToken)
+          // PARITY: F-18
+          // No token stands in for the failed session request any more, so
+          // the session settles on that failure: signed out.
+          if (!token && requestFailed.value) {
+            const state = session as unknown as ShallowRef<SessionState>
+            state.value = { ...state.value, isPending: false }
+          }
         }
         return token
       })
@@ -385,6 +415,7 @@ export function resetBetterAuthState(): void {
   browserSession = undefined
   settledWithoutClient = false
   clientAnswered.value = false
+  requestFailed.value = false
   __resetAuthClientLoaderForTests()
 }
 

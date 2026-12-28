@@ -15,6 +15,7 @@ import type { Value } from 'convex/values'
 import { ConvexError, convexToJson } from 'convex/values'
 import { computed, shallowRef, toValue, type ComputedRef, type MaybeRefOrGetter, type ShallowRef } from 'vue'
 import { useConvexOrThrow } from '../../vue/client'
+import { plainArgs, throwingComputed } from '../../vue/query-values'
 import type {
   PaginatedQueryArgs,
   PaginatedQueryItem,
@@ -127,6 +128,10 @@ type InternalResult = {
   loadMore: (numItems: number) => void
 } | { error: Error }
 
+// Ids for the paginations that replace a failed one, apart from the `0` the
+// cached copy starts every pagination with.
+let resetPaginationId = 0
+
 function noop(_numItems: number): void {
   // Intentional noop.
 }
@@ -175,8 +180,11 @@ export function makeUsePaginatedQuery(
     const convexClient = useConvexOrThrow('usePaginatedQuery')
     const logger = convexClient.logger
 
-    const createInitialState = (argsObject: Record<string, Value>, skip: boolean): UsePaginatedQueryState => {
-      const id = nextPaginationId?.()
+    const createInitialState = (
+      argsObject: Record<string, Value>,
+      skip: boolean,
+      id = nextPaginationId?.(),
+    ): UsePaginatedQueryState => {
       const currentQuery = toValue(query)
       return {
         query: currentQuery,
@@ -206,7 +214,8 @@ export function makeUsePaginatedQuery(
     const currentArgs = () => {
       const raw = toValue(args)
       const skip = raw === 'skip'
-      return { skip, argsObject: (skip ? {} : raw) as Record<string, Value> }
+      // PARITY: D-24
+      return { skip, argsObject: (skip ? {} : plainArgs(raw)) as Record<string, Value> }
     }
 
     const initial = currentArgs()
@@ -263,8 +272,12 @@ export function makeUsePaginatedQuery(
               'usePaginatedQuery hit error, resetting pagination state: '
               + currResult.message,
             )
+            // PARITY: F-14
+            // Fixes an upstream bug: with the same id, a first page that
+            // failed is the same query again, answered with the same error, and
+            // the reset never ends.
             const { skip, argsObject } = currentArgs()
-            state.value = createInitialState(argsObject, skip)
+            state.value = createInitialState(argsObject, skip, ++resetPaginationId)
             // Upstream returns no last result here, so the status comes from
             // the pages it had: `LoadingMore` past the first one.
             return {
@@ -403,9 +416,9 @@ export function makeUsePaginatedQuery(
       return value
     }
     return {
-      results: computed(() => current().results as PaginatedQueryItem<Query>[]),
-      status: computed(() => current().status),
-      isLoading: computed(() => current().isLoading),
+      results: throwingComputed(() => current().results as PaginatedQueryItem<Query>[]),
+      status: throwingComputed(() => current().status),
+      isLoading: throwingComputed(() => current().isLoading),
       loadMore: (numItems: number) => {
         current().loadMore(numItems)
       },

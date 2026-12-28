@@ -9,6 +9,7 @@ import { computed, inject, onMounted, onScopeDispose, provide, shallowRef, watch
 import type { ConvexAuthState } from '../../vue/auth/index'
 import type { ConvexVueClient } from '../../vue/client'
 import { useQueriesHelper } from '../../vue/composables/use-queries'
+import { readTokenClaims } from '../../vue/token-claims'
 import type { AuthSignInApi } from '../upstream/browser/ambientSignInClient'
 import type { SlimTokenBundle } from '../upstream/lib/types'
 
@@ -63,7 +64,11 @@ type ConvexAuthInternal = {
   isLoading: () => boolean
   isAuthenticated: () => boolean
   fetchAccessToken: AuthTokenFetcher
+  authVersion: () => string | undefined
 }
+
+/** The session an access token belongs to: its `sub` claim, which a refresh keeps. */
+const sessionOf = (token: string | null): string | undefined => token === null ? undefined : readTokenClaims(token)?.sub
 
 const ConvexAuthInternalKey: InjectionKey<ConvexAuthInternal> = Symbol('ConvexAuthInternal')
 
@@ -118,10 +123,18 @@ export function useSessionWatcher(
     return result
   })
   if (!import.meta.server) {
+    // PARITY: F-20
+    // Fixes an upstream bug: a new session, as after a password recovery, can
+    // be stored just before the old one is reported revoked, and signing out
+    // then would end the new one.
+    let watched: string | undefined
+    watch(isClientAuthenticated, (authenticated) => {
+      if (authenticated) watched = sessionOf(authClient.getAccessToken())
+    }, { immediate: true, flush: 'sync' })
     watch(
       () => hasLiveSession.value === false,
       (revoked) => {
-        if (revoked) void authClient.signOut()
+        if (revoked && sessionOf(authClient.getAccessToken()) === watched) void authClient.signOut()
       },
     )
   }
@@ -181,6 +194,10 @@ export function provideAuth({
     isLoading: () => state.value.isLoading,
     isAuthenticated: () => state.value.isAuthenticated,
     fetchAccessToken,
+    // PARITY: F-19
+    // Fixes an upstream bug: signing in over an existing session left the
+    // Convex connection on the first session until its next token refresh.
+    authVersion: () => sessionOf(state.value.token),
   }
 
   const actions: ConvexAuthActionsContextType = {

@@ -603,6 +603,25 @@ describe('useCompletePasswordRecovery', () => {
     expect(result.composable.value).toEqual({ status: 'complete' })
   })
 
+  // PARITY: F-20
+  // The session watcher subscribes only while signed in.
+  it('a signed-in visitor reads as loading until the new session is stored', async () => {
+    let finishSubmit!: (value: unknown) => void
+    runSignInMutation.mockReturnValueOnce(new Promise((resolve) => {
+      finishSubmit = resolve
+    }))
+    const { result, ready } = await mountReady()
+
+    const submitted = ready.completePasswordRecovery({ newPassword: 'brand new horse staple' })
+    await flushPromises()
+    expect(result.auth.isLoading()).toBe(true)
+
+    finishSubmit({ status: 'complete', tokens: bundle })
+    await submitted
+    expect(result.auth.isLoading()).toBe(false)
+    expect(result.auth.isAuthenticated()).toBe(true)
+  })
+
   it('the claim reaching the subscription during submit keeps the form', async () => {
     let finishSubmit!: (value: unknown) => void
     runSignInMutation.mockReturnValueOnce(

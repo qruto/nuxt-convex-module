@@ -103,6 +103,9 @@ export interface ConvexProviderWithAuthOptions {
 /** The clear each client still owes, and the registration waiting behind it. */
 const pendingClears = new WeakMap<IConvexVueClient, { start: (() => void) | null }>()
 
+/** The live registrations on each client, oldest first. The client is on the last one. */
+const registrations = new WeakMap<IConvexVueClient, Set<() => void>>()
+
 /**
  * Clear auth once this flush is over.
  *
@@ -110,17 +113,21 @@ const pendingClears = new WeakMap<IConvexVueClient, { start: (() => void) | null
  * `clearAuth` makes the server re-run every subscribed query signed out, so it
  * goes last, as upstream's last-child effect does: after the queries gated on
  * `isAuthenticated` have left. A registration made meanwhile waits behind it,
- * on this client whichever auth state made it, or the clear would wipe it.
+ * on this client whichever auth state made it, or the clear would wipe it. When
+ * another auth state on the client is still live, the latest one registers again.
  */
 function clearAuthLast(client: IConvexVueClient, ended: () => void): void {
+  const live = registrations.get(client)
+  live?.delete(ended)
+  const latest = [...live ?? []].at(-1) ?? null
   const pending = pendingClears.get(client)
   if (pending) {
     if (pending.start === ended) {
-      pending.start = null
+      pending.start = latest
     }
     return
   }
-  const clear: { start: (() => void) | null } = { start: null }
+  const clear = { start: latest }
   pendingClears.set(client, clear)
   void nextTick(() => {
     pendingClears.delete(client)
@@ -312,6 +319,8 @@ export function createConvexAuthState(
             }
           },
         )
+        const live = registrations.get(client) ?? new Set()
+        registrations.set(client, live.add(start))
         const pending = pendingClears.get(client)
         if (pending) {
           pending.start = start

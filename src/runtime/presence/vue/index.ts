@@ -8,6 +8,7 @@ import { computed, ref, toValue, watch, type ComputedRef, type MaybeRefOrGetter 
 import { useConvex } from '../../vue/client'
 import { useMutation } from '../../vue/composables/use-mutation'
 import { useQuery } from '../../vue/composables/use-query'
+import { randomId } from '../../vue/random-id'
 import useSingleFlight from './use-single-flight'
 
 // Interface in your Convex app /convex directory that implements these
@@ -117,7 +118,8 @@ export function usePresence(
 
   // Each composable instance has a stable ID. Including the room and user
   // gives each presence identity a distinct server session.
-  const instanceId = crypto.randomUUID()
+  // PARITY: F-10
+  const instanceId = randomId()
   const sessionId = computed(() => JSON.stringify([instanceId, toValue(roomId), toValue(userId)]))
   // A ref stands in for upstream's state and its ref mirror both: the
   // callbacks below read the current value.

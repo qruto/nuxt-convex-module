@@ -3,7 +3,9 @@ import { getCurrentInstance } from 'vue'
 /** The part of a vue-router instance the URL cleanup needs. */
 interface UrlRouter {
   replace: (to: string) => unknown
-  options: { history: { base: string } }
+  options: { history: { base: string, location: string } }
+  currentRoute: { value: { query: object } }
+  afterEach: (guard: () => void) => () => void
 }
 
 /**
@@ -14,6 +16,24 @@ interface UrlRouter {
  */
 export function useAppRouter(): UrlRouter | undefined {
   return getCurrentInstance()?.appContext.config.globalProperties.$router as UrlRouter | undefined
+}
+
+/**
+ * Start the auth client once the address bar has its query again. Nuxt hydrates
+ * a prerendered page without the query and restores it right after, so an auth
+ * client started in between finds no OAuth code on the page it returned to.
+ *
+ * @internal
+ */
+export function afterDeferredRoute(router: UrlRouter | undefined, start: () => void): void {
+  const held = router !== undefined
+    && Object.keys(router.currentRoute.value.query).length > 0
+    && !router.options.history.location.includes('?')
+  if (!held) return start()
+  const stop = router.afterEach(() => {
+    stop()
+    start()
+  })
 }
 
 /**

@@ -789,3 +789,45 @@ describe('useStorageUrl', () => {
     expect(result.value).toBeUndefined()
   })
 })
+
+describe('uploads at the same time', () => {
+  it('useUpload uploads both files, and cancel aborts both', async () => {
+    vi.spyOn(client, 'mutation').mockResolvedValue(uploadUrl as never)
+    const { result } = await mountWithConvex(client, () => useUpload(genUrlRef))
+
+    const first = result.upload(new Blob(['a']))
+    const second = result.upload(new Blob(['b']))
+    await waitFor(() => FakeXhr.instances.length === 2)
+    FakeXhr.instances[1]!.emitProgress(1, 4)
+    FakeXhr.instances[0]!.emitProgress(3, 4)
+    // The later upload's progress.
+    expect(result.progress.value).toBe(0.25)
+
+    FakeXhr.instances[0]!.resolveWith('s0')
+    expect(await first).toBe('s0')
+    expect(result.isUploading.value).toBe(true)
+    result.cancel()
+    expect(await second).toBeNull()
+    expect(FakeXhr.instances[1]!.aborted).toBe(true)
+    expect(result.isUploading.value).toBe(false)
+  })
+
+  it('removing the last unsettled item completes the queue', async () => {
+    vi.spyOn(client, 'mutation').mockResolvedValue(uploadUrl as never)
+    const onComplete = vi.fn()
+    // A run that ignores its abort never settles.
+    const prepare = vi.fn((file: Blob) => file.size === 2 ? new Promise<never>(() => {}) : Promise.resolve({}))
+    const { result } = await mountWithConvex(client, () => useUploadQueue(genUrlRef, { concurrency: 2, onComplete, prepare: prepare as never }))
+    result.enqueue([new Blob(['a']), new Blob(['bb'])])
+    await waitFor(() => FakeXhr.instances.length === 1)
+    FakeXhr.instances[0]!.resolveWith('s0')
+    await waitFor(() => result.items.value[0]!.status === 'success')
+    expect(onComplete).not.toHaveBeenCalled()
+
+    result.remove(result.items.value[1]!.id)
+    expect(onComplete).toHaveBeenCalledTimes(1)
+    // A finished item reports nothing again.
+    result.remove(result.items.value[0]!.id)
+    expect(onComplete).toHaveBeenCalledTimes(1)
+  })
+})

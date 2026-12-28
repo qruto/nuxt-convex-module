@@ -29,6 +29,7 @@ export interface DevtoolsServerInfo {
   functionsDir: string
   rootDir: string
   integrations: {
+    convexAuth: boolean
     betterAuth: boolean
     clerk: boolean
     auth0: boolean

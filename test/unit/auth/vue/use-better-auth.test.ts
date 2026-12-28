@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { nextTick, ref } from 'vue'
 
-const sessionRef = ref<{ data: unknown, isPending: boolean }>({
+const sessionRef = ref<{ data: unknown, isPending: boolean, error?: { status: number }, refetch?: () => Promise<void> }>({
   data: null,
   isPending: true,
 })
@@ -130,6 +130,44 @@ describe('useBetterAuth (Better Auth + Convex)', () => {
 
     tokenMock.mockResolvedValueOnce({ data: null, error: { status: 503 } })
     await expect(fetchAccessToken({ forceRefreshToken: true })).resolves.toBe('server-token')
+  })
+
+  // PARITY: F-18
+  it('keeps the server\'s token when the session request fails, until one answers', async () => {
+    const { useBetterAuth, clientSessionSettled } = await loadUseAuth()
+    const { isAuthenticated, fetchAccessToken } = useBetterAuth('server-token')
+    sessionRef.value = { data: null, isPending: false, error: { status: 503 } }
+
+    expect(isAuthenticated.value).toBe(true)
+    await expect(fetchAccessToken({ forceRefreshToken: false })).resolves.toBe('server-token')
+    await expect(clientSessionSettled()).resolves.toBe(false)
+
+    sessionRef.value = { data: null, isPending: false, error: { status: 401 } }
+    expect(isAuthenticated.value).toBe(false)
+  })
+
+  it('settles signed out when the token request says the session behind that token is gone', async () => {
+    const { useBetterAuth } = await loadUseAuth()
+    const { isAuthenticated, isLoading, fetchAccessToken } = useBetterAuth('server-token')
+    sessionRef.value = { data: null, isPending: false, error: { status: 503 } }
+    tokenMock.mockResolvedValueOnce({ data: null, error: { status: 401 } })
+
+    await expect(fetchAccessToken({ forceRefreshToken: true })).resolves.toBeNull()
+    expect([isAuthenticated.value, isLoading.value]).toEqual([false, false])
+  })
+
+  // PARITY: D-18
+  it('asks for the session again before a guarded route decides on a signed-out answer', async () => {
+    const { useBetterAuth, clientSessionSettled } = await loadUseAuth()
+    const { session } = useBetterAuth()
+    const refetch = vi.fn(async () => {
+      sessionRef.value = { data: { session: { id: 'session-1' } }, isPending: false }
+    })
+    sessionRef.value = { data: null, isPending: false, refetch }
+
+    await expect(clientSessionSettled()).resolves.toBe(true)
+    expect(refetch).toHaveBeenCalledTimes(1)
+    expect(session.value.data).toBeTruthy()
   })
 
   it('drops the token when the server says the session is gone', async () => {

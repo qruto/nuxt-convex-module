@@ -95,7 +95,7 @@ describe('convexAuthNuxtProxy', () => {
 
     await convexAuthNuxtProxy(request)
 
-    expect(mutation).toHaveBeenCalledWith(CONFIG.refreshSession, { refreshToken: 'refresh-1' })
+    expect(mutation).toHaveBeenCalledWith(CONFIG.refreshSession, { refreshToken: 'refresh-1' }, { skipQueue: true })
     const written = request.res.headers.getSetCookie()
     expect(written.find(cookie => cookie.startsWith(`${AUTH_JWT_COOKIE}=${fresh}`))).toBeDefined()
     expect(written.find(cookie => cookie.startsWith(`${AUTH_REFRESH_COOKIE}=refresh-2`))).toBeDefined()
@@ -124,6 +124,71 @@ describe('convexAuthNuxtProxy', () => {
 
     expect(mutation).not.toHaveBeenCalled()
     expect(request.context.convexAuth).toMatchObject({ token: null, isAuthenticatedFunctionName: 'auth:isAuthenticated' })
+  })
+
+  // An app's own server middleware runs first and awaits it there.
+  it('refreshes once per request, however often it is called', async () => {
+    const mutation = vi.spyOn(ConvexHttpClient.prototype, 'mutation').mockResolvedValue({ kind: 'noSession' } as never)
+    const request = event({ [AUTH_REFRESH_COOKIE]: 'refresh-1' })
+    const { convexAuthNuxtProxy } = setupConvexAuthNuxt(CONFIG)
+    await convexAuthNuxtProxy(request)
+    await convexAuthNuxtProxy(request)
+    expect(mutation).toHaveBeenCalledTimes(1)
+  })
+
+  // PARITY: F-12 — one client runs its mutations one at a time.
+  it('does not make one visitor\'s refresh wait for another\'s', async () => {
+    const requests: string[] = []
+    vi.stubGlobal('fetch', vi.fn((_url: string, init: { body: string }) => {
+      requests.push(init.body)
+      return new Promise(() => {})
+    }))
+    const { convexAuthNuxtProxy, refreshHandler } = setupConvexAuthNuxt(CONFIG)
+    void convexAuthNuxtProxy(event({ [AUTH_REFRESH_COOKIE]: 'refresh-1' }))
+    void convexAuthNuxtProxy(event({ [AUTH_REFRESH_COOKIE]: 'refresh-2' }))
+    const post = (refresh: string) => new Request('https://app.test/api/_convex/auth/refresh', {
+      method: 'POST', headers: { cookie: `${AUTH_REFRESH_COOKIE}=${refresh}`, origin: 'https://app.test', host: 'app.test' },
+    })
+    void refreshHandler(post('refresh-3'))
+    void refreshHandler(post('refresh-4'))
+    await vi.waitFor(() => expect(requests).toHaveLength(4))
+    vi.unstubAllGlobals()
+  })
+
+  // PARITY: F-13
+  it('renders with the token it has when the refresh fails', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    vi.spyOn(ConvexHttpClient.prototype, 'mutation').mockRejectedValue(new Error('deployment down'))
+    const { convexAuthNuxtProxy } = setupConvexAuthNuxt(CONFIG)
+    const nearExpiry = jwt(5)
+    const request = event({ [AUTH_JWT_COOKIE]: nearExpiry, [AUTH_REFRESH_COOKIE]: 'refresh-1' })
+    await convexAuthNuxtProxy(request)
+    expect(request.context.convexAuth?.token).toBe(nearExpiry)
+    // The session may still be good: its cookies stay.
+    expect(request.res.headers.getSetCookie()).toEqual([])
+
+    const expired = event({ [AUTH_JWT_COOKIE]: jwt(-60), [AUTH_REFRESH_COOKIE]: 'refresh-1' })
+    await convexAuthNuxtProxy(expired)
+    expect(expired.context.convexAuth?.token).toBeNull()
+    expect(warn).toHaveBeenCalledTimes(2)
+  })
+
+  // PARITY: A-22
+  it('neither reads nor refreshes the session on a response stored for every visitor', async () => {
+    const mutation = vi.spyOn(ConvexHttpClient.prototype, 'mutation')
+    const { convexAuthNuxtProxy, convexAuthNuxtAccessToken, isAuthenticatedNuxt } = setupConvexAuthNuxt(CONFIG)
+    const page = event({ [AUTH_JWT_COOKIE]: jwt(600), [AUTH_REFRESH_COOKIE]: 'refresh-1' })
+    Object.assign(page.context, { _nitro: { routeRules: { isr: 60 } } })
+    await convexAuthNuxtProxy(page)
+    expect(page.context.convexAuth?.token).toBeNull()
+
+    // A cached handler starts after the refresh ran for the request.
+    const route = event({ [AUTH_JWT_COOKIE]: jwt(600) })
+    await convexAuthNuxtProxy(route)
+    Object.assign(route.context, { cache: { options: {} } })
+    expect(await convexAuthNuxtAccessToken(route)).toBeNull()
+    expect(await isAuthenticatedNuxt(route)).toBe(false)
+    expect(mutation).not.toHaveBeenCalled()
   })
 
   // What the `convex-auth` route middleware reads during a render.
