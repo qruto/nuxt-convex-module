@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { ChecklistKey } from '../../utils/checklist'
 
+const props = defineProps<{ id: string }>()
+
 const list = inject(ChecklistKey)
-const index = list?.register() ?? 0
+list?.register(props.id)
 const model = computed({
-  get: () => list?.checked.value[index] ?? false,
-  set: value => list?.toggle(index, value),
+  get: () => list?.checked.value[props.id] ?? false,
+  set: value => list?.toggle(props.id, value),
 })
 </script>
 

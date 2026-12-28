@@ -87,7 +87,8 @@ If something still gets through:
 - **Pause every demo write.** Run `npx convex env set DEMOS_PAUSED 1 --prod` from this folder;
   reads keep working and no deploy is needed. `npx convex env remove DEMOS_PAUSED --prod` resumes.
 - **Clear what's already there.** In the Convex dashboard, open the table under Data and use
-  *Clear table*.
+  *Clear table*. Prerendered pages keep the rows they were built with until the page's own script
+  replaces them, so deploy the site again too.
 - **Giving a live talk?** Everyone on one Wi-Fi shares one address, so they share one bucket.
   Raise the bucket the audience will use at the top of `convex/gate.ts` and deploy.
 

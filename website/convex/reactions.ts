@@ -1,21 +1,22 @@
 import type { MutationCtx } from './_generated/server'
 import { mutation, query } from './_generated/server'
 import { ConvexError, v } from 'convex/values'
-import { CITY, KINDS, checkName } from '../shared/reactions'
+import { KINDS, checkName, isCountry } from '../shared/reactions'
 import { admit, spend } from './gate'
 import { rejectMessage } from './moderation'
 
 // THE REACTIONS — the hero panel's instrument (2026-09-15, replacing the
 // canvas, which lives on at /canvas). Four keys every visitor can press;
 // a press is ONE ROW, appended and never patched, carrying the name the
-// visitor sends as and, if they switched it on, their city. `board` is the
+// visitor sends as and, if they switched it on, their country. `board` is the
 // whole readout in one subscription: the last rows for the ledger and
 // today's count per key for the deck, one consistent snapshot.
 //
 // Shared-deployment guardrails: the table is public and unauthenticated.
-// The only free text is the name, and it is a short lowercase word checked
-// here against the same rule the client uses (shared/reactions.ts) plus the
-// console's word filter; the city is a short place name. Writes ride a
+// The name is a short lowercase word checked here against the same rule the
+// client uses (shared/reactions.ts), plus the word filter. The country is a
+// two-letter code from a fixed list. Nothing here can tell that it came from
+// /api/country, but a caller can put no text of their own there. Writes ride a
 // per-visitor bucket and a global per-minute budget (gate.ts), and every
 // read is bounded because `send` keeps the table under a cap — the oldest
 // rows go first.
@@ -42,7 +43,7 @@ export const board = query({
     return {
       // The id is a plain string here: it is the ledger's row key, and the
       // optimistic row the client prints before the round trip has none.
-      recent: rows.map(row => ({ id: String(row._id), at: row._creationTime, kind: row.kind, name: row.name, city: row.city ?? null })),
+      recent: rows.map(row => ({ id: String(row._id), at: row._creationTime, kind: row.kind, name: row.name, country: row.country ?? null })),
       tally,
     }
   },
@@ -56,17 +57,17 @@ async function makeRoom(ctx: MutationCtx) {
 }
 
 export const send = mutation({
-  args: { kind: v.number(), name: v.string(), city: v.optional(v.string()) },
-  handler: async (ctx, { kind, name, city }) => {
+  args: { kind: v.number(), name: v.string(), country: v.optional(v.string()) },
+  handler: async (ctx, { kind, name, country }) => {
     if (!Number.isInteger(kind) || kind < 0 || kind >= KINDS.length) throw new ConvexError('No such key.')
     const reason = checkName(name) ?? rejectMessage(name, name)
     if (reason) throw new ConvexError(reason)
-    if (city !== undefined && (!CITY.test(city) || rejectMessage(city, city))) throw new ConvexError('That city did not pass.')
+    if (country !== undefined && !isCountry(country)) throw new ConvexError('No such country.')
     await admit(ctx, 'reactions')
     await spend(ctx, 'reactions.writes', GLOBAL_PER_WINDOW, WINDOW_MS,
       'The keys are cooling down — a lot of presses this minute. Try again in a moment.')
     await makeRoom(ctx)
-    await ctx.db.insert('reactions', { kind, name, ...(city !== undefined ? { city } : {}) })
+    await ctx.db.insert('reactions', { kind, name, ...(country !== undefined ? { country } : {}) })
     const day = today()
     const tally = await ctx.db.query('reactionTally')
       .withIndex('by_day_and_kind', q => q.eq('day', day).eq('kind', kind))

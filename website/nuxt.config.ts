@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import { expandForAgents } from './shared/agent-markdown'
+import { ASSISTANT_MAX_BYTES, ASSISTANT_PATH } from './shared/assistant'
 import { signalDark, signalLight } from './shiki-themes'
 
 // The playground runs against a local anonymous Convex deployment
@@ -134,10 +135,17 @@ export default defineNuxtConfig({
     // page reads included, on every turn. The counter lives in memory per
     // server instance, so the hard cap is the AI Gateway budget
     // (website/README.md).
-    '/__docus__/assistant': {
+    [ASSISTANT_PATH]: {
       security: {
         rateLimiter: { tokensPerInterval: 30, interval: 3_600_000 },
-        requestSizeLimiter: { maxRequestSizeInBytes: 512_000 },
+        // The size limiter skips PATCH, and measures a body labelled multipart
+        // against the upload limit. server/middleware/assistant-body-limit.ts
+        // covers requests without a Content-Length.
+        allowedMethodsRestricter: { methods: ['POST'] },
+        requestSizeLimiter: { maxRequestSizeInBytes: ASSISTANT_MAX_BYTES, maxUploadFileRequestInBytes: ASSISTANT_MAX_BYTES },
+        // It answers 400 to any `<` or `>` in the body, so to any
+        // conversation about code. The text goes to a model, not into HTML.
+        xssValidator: false,
       },
     },
   },

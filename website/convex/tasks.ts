@@ -17,6 +17,7 @@ const MAX_TASKS = 200
 const MAX_TEXT_LENGTH = 200
 const WINDOW_MS = 60_000
 const GLOBAL_PER_WINDOW = 30
+const TOGGLES_PER_WINDOW = 120
 
 export const listPaginated = query({
   args: { paginationOpts: paginationOptsValidator },
@@ -72,6 +73,8 @@ export const toggle = mutation({
       throw new ConvexError('Task not found.')
     }
     await admit(ctx, 'clicks')
+    await spend(ctx, 'tasks.toggles', TOGGLES_PER_WINDOW, WINDOW_MS,
+      'The list is cooling down — a lot of changes this minute. Try again in a moment.')
     await ctx.db.patch(id, { completed: !task.completed })
   },
 })

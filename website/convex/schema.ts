@@ -84,11 +84,14 @@ export default defineSchema({
   // THE REACTIONS (hero panel, 2026-09-15 — the canvas moved to /canvas).
   // An append-only log of key presses: which key (an index into
   // shared/reactions.ts's KINDS), the name the sender sends as, and the
-  // sender's city when they switched it on. Kept under a cap, oldest first
+  // sender's country code when they switched it on. Kept under a cap, oldest first
   // out; `_creationTime` is the order the ledger prints.
   reactions: defineTable({
     kind: v.number(),
     name: v.string(),
+    country: v.optional(v.string()),
+    // Rows from before the country replaced it. Never read; it can go once the
+    // cap has dropped them.
     city: v.optional(v.string()),
   }),
   // Today's count per key — Convex has no count operator, so `send` keeps

@@ -15,14 +15,15 @@ import { admit, cooldown, spend } from './gate'
 // free text lands in it (a cell index and one of three inks), writes ride a
 // per-visitor bucket and a global per-minute budget, a clear rides a short
 // cooldown and a small per-visitor allowance of its own, and every read
-// is bounded because `paint` keeps the table under a cap — rows before the
-// latest clear no longer touch the frame, so they are the first to go.
+// is bounded because every write keeps the table under a cap — the oldest rows
+// that no longer touch the frame are the first to go.
 export const COLUMNS = 21
 export const ROWS = 11
 export const CELLS = COLUMNS * ROWS
 export type Ink = 'signal' | 'graphite' | 'none'
 
-// Roomy enough to paint the whole frame twice over since the last clear.
+// Must stay above CELLS + 1, the most rows a frame can need: one stroke per
+// cell and the clear under them. The rest is history for the scrubber.
 const MAX_STROKES = 600
 const WINDOW_MS = 60_000
 const GLOBAL_PER_WINDOW = 400
@@ -65,23 +66,22 @@ function spendStroke(ctx: MutationCtx) {
     'The canvas is cooling down — a lot of strokes this minute. Try again in a moment.')
 }
 
-// Keep the table under the cap. Rows before the latest clear cannot reach
-// the current frame, so they are dropped first; only a canvas that is full
-// of strokes since its last clear refuses (or, for a clear, is reset outright).
-async function makeRoom(ctx: MutationCtx, clearing: boolean) {
+// Keep the table under the cap. A row before the latest clear, or under a
+// later stroke on the same cell, does not touch the current frame. The oldest
+// of those are dropped, so a full table never refuses a stroke.
+async function makeRoom(ctx: MutationCtx) {
   const rows = await ctx.db.query('strokes').take(MAX_STROKES + 50)
-  if (rows.length < MAX_STROKES) return
-  let lastClear = -1
-  rows.forEach((row, index) => {
-    if (row.kind === 'clear') lastClear = index
+  const excess = rows.length - MAX_STROKES + 1
+  if (excess <= 0) return
+  const covered = new Set<number>()
+  let cleared = false
+  const spare = rows.toReversed().filter((row) => {
+    if (cleared || (row.kind === 'paint' && covered.has(row.cell))) return true
+    if (row.kind === 'clear') cleared = true
+    else covered.add(row.cell)
+    return false
   })
-  const drop = clearing && rows.length - Math.max(lastClear, 0) >= MAX_STROKES
-    ? rows
-    : rows.slice(0, Math.max(lastClear, 0))
-  for (const row of drop) await ctx.db.delete(row._id)
-  if (rows.length - drop.length >= MAX_STROKES) {
-    throw new ConvexError('The canvas is full — sweep it to keep painting.')
-  }
+  for (const row of spare.reverse().slice(0, excess)) await ctx.db.delete(row._id)
 }
 
 export const paint = mutation({
@@ -92,7 +92,7 @@ export const paint = mutation({
     }
     await admit(ctx, 'canvas')
     await spendStroke(ctx)
-    await makeRoom(ctx, false)
+    await makeRoom(ctx)
     await ctx.db.insert('strokes', { kind: 'paint', cell, ink })
   },
 })
@@ -104,7 +104,7 @@ export const clear = mutation({
     // One sweep every few seconds, tracked in `meta` like the chat's reset.
     await cooldown(ctx, 'canvas.clear', CLEAR_COOLDOWN_MS, 'The canvas was swept a moment ago — give it a few seconds.')
     await spendStroke(ctx)
-    await makeRoom(ctx, true)
+    await makeRoom(ctx)
     await ctx.db.insert('strokes', { kind: 'clear' })
   },
 })
