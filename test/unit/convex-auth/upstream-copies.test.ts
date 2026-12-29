@@ -18,7 +18,7 @@ const NAVIGATION = '          window.location.href = url.toString();\n'
 const EDITS: Record<string, Array<[upstream: string, copy: string]>> = {
   'methods/oauth/client.ts': [
     ['import {\n  FunctionReference,\n', 'import {\n  type FunctionReference,\n'],
-    [NAVIGATION, `          // fallow-ignore-next-line security-sink -- the URL comes from the app's own \`startSignIn\` mutation; verified 2026-11-14\n${NAVIGATION}`],
+    [NAVIGATION, `          // fallow-ignore-next-line security-sinks -- the URL comes from the app's own \`startSignIn\` mutation; verified 2026-11-14\n${NAVIGATION}`],
   ],
 }
 const withoutExtensions = (source: string) => source.replace(/(from "\.\.?\/[^"]+)\.ts"/g, '$1"')

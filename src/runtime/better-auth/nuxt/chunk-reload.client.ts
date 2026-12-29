@@ -18,7 +18,7 @@ function latestBuildURL(app: { baseURL: string, buildAssetsDir: string, cdnURL?:
 /** The build the server now serves when it is not `buildId`; `undefined` when it is, or when it cannot say. */
 async function newerBuild(url: string, buildId: string): Promise<NuxtAppManifestMeta | undefined> {
   try {
-    // fallow-ignore-next-line security-sink -- the app's own build assets URL, from its runtime config, in the browser; verified 2026-11-09
+    // fallow-ignore-next-line security-sinks -- the app's own build assets URL, from its runtime config, in the browser; verified 2026-11-09
     const response = await fetch(url, { cache: 'no-store' })
     if (!response.ok) return undefined
     const latest = await response.json() as Partial<NuxtAppManifestMeta>

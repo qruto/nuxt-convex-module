@@ -184,7 +184,7 @@ export const CheckoutLink = /* @__PURE__ */ defineComponent({
           // The forced `null` return is unused here.
           // Not an open redirect: `url` is this app's own Convex action response
           // (polarApi/api.billing), never request or location input.
-          // fallow-ignore-next-line security-sink -- target comes from our own backend; verified 2026-09-02
+          // fallow-ignore-next-line security-sinks -- target comes from our own backend; verified 2026-09-02
           window.open(url, '_blank', 'noopener')
         }
       }

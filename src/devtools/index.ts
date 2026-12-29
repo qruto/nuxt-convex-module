@@ -66,7 +66,7 @@ export async function servePanel(request: Request, root: string): Promise<Respon
   const file = resolvePanelFile(root, path)
   const stats = file ? await stat(file).catch(() => undefined) : undefined
   if (!file || !stats?.isFile()) return new Response(null, { status: 404 })
-  // fallow-ignore-next-line security-sink -- `file` stays inside the panel's folder, checked by `resolvePanelFile`; verified 2026-12-28
+  // fallow-ignore-next-line security-sinks -- `file` stays inside the panel's folder, checked by `resolvePanelFile`; verified 2026-12-28
   return new Response(request.method === 'HEAD' ? null : await readFile(file), {
     headers: {
       'content-type': CONTENT_TYPES[extname(file)] ?? 'application/octet-stream',

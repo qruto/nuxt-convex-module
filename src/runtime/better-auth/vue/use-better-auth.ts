@@ -426,4 +426,5 @@ export function resetBetterAuthState(): void {
  * @deprecated Import `resetBetterAuthState` from `nuxt-convex-module/testing`.
  * @internal
  */
+// fallow-ignore-next-line deprecated-export-in-use -- kept for test helpers that reach it by path; a test pins the alias
 export const __resetUseBetterAuthForTests = resetBetterAuthState

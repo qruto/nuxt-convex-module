@@ -136,7 +136,7 @@ export function useStream(
 
       void (async () => {
         try {
-          // fallow-ignore-next-line security-sink -- the app's own streaming HTTP action; verified 2026-11-15
+          // fallow-ignore-next-line security-sinks -- the app's own streaming HTTP action; verified 2026-11-15
           const response = await fetch(streamUrl, {
             method: 'POST',
             body: JSON.stringify({ streamId: id }),
