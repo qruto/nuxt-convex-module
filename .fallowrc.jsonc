@@ -60,13 +60,27 @@
     { "file": "test/helpers/nuxt-server.ts", "exports": ["*"] }
   ],
 
+  // fallow 4 reports these as warnings, which `fallow audit` lets pass. Here
+  // they fail the pull request.
+  "rules": {
+    "duplicate-export": "error",
+    "high-cognitive-complexity": "error",
+    "high-cyclomatic-complexity": "error",
+    "long-file": "error",
+    "misconfigured-dependency-override": "error",
+    "unresolved-catalog-reference": "error",
+    "unresolved-import": "error",
+    "unused-class-member": "error",
+    "unused-enum-member": "error"
+  },
+
   // Test doubles whose members are invoked through an interface or a patched
   // global, never by name: FakeWatch implements convex's Watch<T>, FakeXhr is
   // installed over globalThis.XMLHttpRequest by installFakeXhr().
   "overrides": [
     {
       "files": ["test/fake-watch.ts", "test/helpers/fake-xhr.ts"],
-      "rules": { "unused-class-members": "off" }
+      "rules": { "unused-class-member": "off" }
     }
   ],
 
@@ -99,30 +113,33 @@
   // red for two weeks.
   "audit": { "gate": "all" },
 
-  "duplicates": {
-    // Reviewed clones, hidden until their content changes. chrome.css's
-    // header rail restates depth.css's --inset-shadow-1/-2 layer for layer
-    // with its own figures: a custom property's var()s resolve on the
-    // element that declares it, so a scoped override has to restate the
-    // whole value (the argument is in chrome.css beside the block). The
-    // structure matches; the numbers are the point of the copy. The same goes
-    // for its --gradient-recessed-ground restatement (dup:6c2c5d72).
-    // dup:83a94bae: neon-icon and concave-icon each repaint the Iconify mask
+  "duplication": {
+    // Reviewed clones, hidden until their content changes.
+    // dup:ad0df9946c2c5d72: chrome.css's header rail restates depth.css's
+    // --gradient-recessed-ground with its own figures: a custom property's
+    // var()s resolve on the element that declares it, so a scoped override
+    // has to restate the whole value (the argument is in chrome.css beside
+    // the block). The structure matches; the numbers are the point of the copy.
+    // dup:daddd0bf83a94bae: neon-icon and concave-icon each repaint the Iconify mask
     // as a ::before so a filter can draw on the glyph. Each effect stays a
     // self-contained utility; only the filter differs.
-    // dup:fef551c1 and dup:0179fc6d: convex-helpers ships its own copy of
+    // dup:32d3ee30fef551c1: convex-helpers ships its own copy of
     // convex's paginated query, state updaters included, and the port keeps
     // both diffable against their sources (PARITY.md N-18).
-    // dup:cf1f23da: the refs both of those return.
-    // dup:869f7a26 and dup:c6e88640: two type tests that each restate their
-    // upstream's `expectTypeOf` scenarios.
-    // dup:45f4331c and dup:8e91f9b1: Convex Auth's magic-link hook repeats the
+    // dup:d103f995cf1f23da: the refs both of those return.
+    // dup:86c8587f45f4331c and dup:8ca561588e91f9b1: Convex Auth's magic-link hook repeats the
     // run-once effect of its email-password `useLinkFlow` inline, and the port
     // keeps both files diffable against their sources (PARITY.md §2.1).
-    // dup:62b83b33: the Better Auth and Convex Auth plugins each provide the
+    // dup:70d09b1862b83b33: the Better Auth and Convex Auth plugins each provide the
     // same loading auth state during a server render. The module registers
     // each with its own integration, and each stays self-contained.
-    "ignoredClones": ["dup:2fa4ad82:2", "dup:6c2c5d72:2", "dup:83a94bae:2", "dup:fef551c1:2", "dup:0179fc6d:2", "dup:cf1f23da:2", "dup:869f7a26:2", "dup:c6e88640:2", "dup:45f4331c:2", "dup:8e91f9b1:2", "dup:62b83b33:2"]
+    "ignoredClones": ["dup:ad0df9946c2c5d72:2", "dup:daddd0bf83a94bae:2", "dup:32d3ee30fef551c1:2", "dup:d103f995cf1f23da:2", "dup:86c8587f45f4331c:2", "dup:8ca561588e91f9b1:2", "dup:70d09b1862b83b33:2"],
+    "mode": "exact",
+    "ignoreSymlinks": false,
+    "tests": {
+      "ignore": false
+    },
+    "ignore": ["**/*.test.*"]
   },
 
   "health": {

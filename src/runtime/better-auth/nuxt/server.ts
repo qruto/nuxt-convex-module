@@ -116,7 +116,7 @@ const handler = async (request: Request, siteUrl: string) => {
   // Not SSRF: scheme and host come wholly from the parseConvexSiteUrl'd config,
   // the request contributes only pathname + search (a `//evil.com/x` pathname
   // lands as a path segment), and `redirect: 'manual'` blocks redirect-following.
-  // fallow-ignore-next-line security-sink -- destination host is pinned by config; verified 2026-09-02
+  // fallow-ignore-next-line security-sinks -- destination host is pinned by config; verified 2026-09-02
   const response = await fetch(nextUrl, init)
 
   // PARITY: D-04

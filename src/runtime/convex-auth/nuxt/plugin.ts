@@ -55,7 +55,7 @@ const IS_AUTHENTICATED_KEY = 'convex:auth:isAuthenticated'
  * without a JSON body degrades to `tokens: null`.
  */
 async function postAuth(route: string): Promise<AuthSessionResponse> {
-  // fallow-ignore-next-line security-sink -- one of the module's own same-origin routes; verified 2026-11-15
+  // fallow-ignore-next-line security-sinks -- one of the module's own same-origin routes; verified 2026-11-15
   const res = await fetch(route, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
@@ -78,7 +78,7 @@ const inTurn = <T>(request: () => Promise<T>): Promise<T> => runWithMutex('nuxt-
 /** The name of the app's `isAuthenticated` query, from the auth routes; null if they can't say. */
 async function fetchIsAuthenticatedName(authRoute: string): Promise<string | null> {
   try {
-    // fallow-ignore-next-line security-sink -- one of the module's own same-origin routes; verified 2026-11-17
+    // fallow-ignore-next-line security-sinks -- one of the module's own same-origin routes; verified 2026-11-17
     const res = await fetch(`${authRoute}/session`, { method: 'POST' })
     const body = (await res.json()) as { isAuthenticatedFunctionName?: unknown }
     return typeof body.isAuthenticatedFunctionName === 'string' ? body.isAuthenticatedFunctionName : null
