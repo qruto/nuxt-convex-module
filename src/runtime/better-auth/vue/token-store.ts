@@ -49,6 +49,16 @@ export function hasSessionCookie(cookie: string | undefined): boolean {
   return !!cookie && cookie.split(';').some(pair => pair.split('=', 1)[0]!.trim().endsWith('session_token'))
 }
 
+/**
+ * Whether a request carries anything a session could be read from: a cookie
+ * of any name (an app can rename Better Auth's), an `Authorization` header
+ * (its bearer plugin), or an API key header under any prefix. Without one the
+ * deployment can only answer that nobody is signed in. @internal
+ */
+export function mayCarrySession(headers: Record<string, string | undefined>): boolean {
+  return Object.entries(headers).some(([name, value]) => !!value && /^(?:cookie|authorization)$|api-?key/i.test(name))
+}
+
 /** The version a token holds while the session is still loading. @internal */
 export const PENDING_AUTH_VERSION = '__pending__'
 

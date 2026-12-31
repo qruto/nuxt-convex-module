@@ -18,7 +18,7 @@ vi.mock('#convex/auth-client', () => {
 
 const state = { value: null as string | null }
 const noSession = { value: false }
-const requestHeaders: { cookie?: string } = {}
+const requestHeaders: Record<string, string | undefined> = {}
 let responseHeaders: Record<string, string> = {}
 // The request event as Nitro hands it to a render: its matched rules on
 // `context._nitro`, and `context.cache` when its cached handler renders.
@@ -48,7 +48,7 @@ describe('better-auth server plugin on an ordinary SSR request', () => {
   beforeEach(() => {
     state.value = null
     noSession.value = false
-    delete requestHeaders.cookie
+    requestHeaders.cookie = 'better-auth.session_token=abc'
     vi.clearAllMocks()
   })
 
@@ -121,6 +121,8 @@ describe('the no-session flag the browser waits on', () => {
   })
 
   it('stays off for a signed-in request', async () => {
+    getToken.mockResolvedValueOnce('jwt')
+    requestHeaders.cookie = 'renamed=abc'
     await run()
     expect(noSession.value).toBe(false)
   })
@@ -188,10 +190,46 @@ describe('the no-session flag the browser waits on', () => {
 
   it('stays off when the prefetch failed: the server could not tell', async () => {
     getToken.mockRejectedValueOnce(new Error('deployment down'))
+    requestHeaders.cookie = 'theme=dark'
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     await run()
     expect(noSession.value).toBe(false)
     warn.mockRestore()
+  })
+})
+
+// PARITY: A-24
+describe('a request with nothing to read a session from', () => {
+  beforeEach(() => {
+    getToken.mockReset()
+    state.value = null
+    noSession.value = false
+    for (const name of Object.keys(requestHeaders)) Reflect.deleteProperty(requestHeaders, name)
+    event.context = {}
+    responseHeaders = {}
+  })
+
+  it('is rendered signed out without asking the deployment', async () => {
+    requestHeaders['user-agent'] = 'a crawler'
+    requestHeaders['x-vercel-oidc-token'] = 'the host\'s own'
+    await setup({ vueApp: { provide: vi.fn() }, hook: vi.fn(), hooks })
+    expect(getToken).not.toHaveBeenCalled()
+    expect(state.value).toBeNull()
+    expect(noSession.value).toBe(true)
+  })
+
+  it.each([
+    ['a cookie of any name', 'cookie', 'renamed=abc'],
+    ['an Authorization header', 'authorization', 'Bearer abc'],
+    ['an API key header', 'x-api-key', 'abc'],
+    ['an API key header of the app\'s own', 'my-apikey', 'abc'],
+  ])('is not one with %s', async (_name, header, value) => {
+    getToken.mockResolvedValueOnce('jwt')
+    requestHeaders[header] = value
+    await setup({ vueApp: { provide: vi.fn() }, hook: vi.fn(), hooks })
+    expect(getToken).toHaveBeenCalledTimes(1)
+    expect(state.value).toBe('jwt')
+    Reflect.deleteProperty(requestHeaders, header)
   })
 })
 

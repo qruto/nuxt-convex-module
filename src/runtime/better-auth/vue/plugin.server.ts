@@ -8,7 +8,7 @@ import { ConvexAuthStateKey, type ConvexAuthState } from '../../vue/auth/index'
 import { markPrivateResponse } from '../../nuxt/private-response'
 import { stripTrailingSlashes } from '../../nuxt/strip-trailing-slashes'
 import { CACHING_HEADERS, isSharedRender, isStoredForEveryone, NO_SESSION_CONTEXT_KEY, type RenderContext } from '../nuxt/shared-render'
-import { BetterAuthTokenStoreKey, createBetterAuthTokenStore, hasSessionCookie, NO_SESSION_KEY, seedInitialToken } from './token-store'
+import { BetterAuthTokenStoreKey, createBetterAuthTokenStore, hasSessionCookie, mayCarrySession, NO_SESSION_KEY, seedInitialToken } from './token-store'
 
 /**
  * Prefetch the Convex JWT for SSR and stash it in `initialToken`. Resolves
@@ -110,14 +110,17 @@ export default defineNuxtPlugin({
       // Taken before the await: the Nuxt context it needs is gone after it.
       const cacheControl = useResponseHeader('Cache-Control')
       const noSession = useState<boolean>(NO_SESSION_KEY, () => false)
-      const { cookie } = useRequestHeaders(['cookie'])
-      const answered = await prefetchAuthToken(event, initialToken, cacheControl)
+      const headers = useRequestHeaders()
+      // PARITY: A-24
+      // A request with nothing to read a session from (a first visit, a
+      // crawler) has no token to ask the deployment for.
+      const answered = !mayCarrySession(headers) || await prefetchAuthToken(event, initialToken, cacheControl)
       seedInitialToken(tokenStore, initialToken.value)
       // PARITY: D-18
       // No session cookie, and the deployment confirmed no token: the browser
       // can wait for a first use before it downloads the Better Auth client.
       // Never on a render other visitors may be served.
-      noSession.value = answered && !initialToken.value && !hasSessionCookie(cookie)
+      noSession.value = answered && !initialToken.value && !hasSessionCookie(headers.cookie)
         && !isSharedRender(renderContext(event))
       // A page may set a caching header as it renders, after this plugin ran:
       // check again once it has, before the payload is written.

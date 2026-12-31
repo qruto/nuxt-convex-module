@@ -9,6 +9,8 @@
     <div data-test="async-data">
       {{ greeting ?? 'no-data' }}
     </div>
+    <!-- The same query from a child, which renders after the page's fetch. -->
+    <GreetingAgain />
     <div data-test="async-status">
       {{ status }}
     </div>
