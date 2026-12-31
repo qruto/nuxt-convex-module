@@ -124,34 +124,37 @@ export function useAsyncPaginatedQuery<Query extends PaginatedQueryReference>(
   // The page already on screen, once there is one to read.
   let storedPage: () => AsyncPaginatedQueryPayload = () => null
 
+  // Named, not inline, for the reason given in `useAsyncQuery`.
+  const fetchFirstPage = async (): Promise<AsyncPaginatedQueryPayload> => {
+    const currentArgs = toValue(args)
+    // On the client the live subscription is the source of truth; a one-shot
+    // page here could not be deduplicated against it (its args carry the
+    // pagination id), so nothing is fetched. The fetch sits inside the server
+    // test, as in `useAsyncQuery`, so a client build drops it, and
+    // `fetchQuery`'s HTTP client with it.
+    if (import.meta.server && currentArgs !== 'skip') {
+      if (!deploymentUrl) {
+        throw new Error(
+          '`useAsyncPaginatedQuery` could not fetch during SSR: no Convex deployment URL is configured. '
+          + 'Set NUXT_PUBLIC_CONVEX_URL or `convex.url` in nuxt.config.',
+        )
+      }
+      // A plain query reference: `fetchQuery`'s args tuple is conditional on
+      // the reference type and cannot resolve against the generic `Query`.
+      const result = await fetchQuery(
+        query as FunctionReference<'query'>,
+        { ...currentArgs, paginationOpts: { numItems: initialNumItems, cursor: null } } as Record<string, Value>,
+        { token: await resolveToken(), url: deploymentUrl },
+      ) as PaginationResult<Item>
+      return { page: convexToJson(result.page as Value), isDone: result.isDone }
+    }
+    // A refresh in the browser keeps the server's page.
+    return storedPage()
+  }
+
   const asyncData = useAsyncData<AsyncPaginatedQueryPayload>(
     key,
-    async (): Promise<AsyncPaginatedQueryPayload> => {
-      const currentArgs = toValue(args)
-      // On the client the live subscription is the source of truth; a one-shot
-      // page here could not be deduplicated against it (its args carry the
-      // pagination id), so nothing is fetched. The fetch sits inside the server
-      // test, as in `useAsyncQuery`, so a client build drops it, and
-      // `fetchQuery`'s HTTP client with it.
-      if (import.meta.server && currentArgs !== 'skip') {
-        if (!deploymentUrl) {
-          throw new Error(
-            '`useAsyncPaginatedQuery` could not fetch during SSR: no Convex deployment URL is configured. '
-            + 'Set NUXT_PUBLIC_CONVEX_URL or `convex.url` in nuxt.config.',
-          )
-        }
-        // A plain query reference: `fetchQuery`'s args tuple is conditional on
-        // the reference type and cannot resolve against the generic `Query`.
-        const result = await fetchQuery(
-          query as FunctionReference<'query'>,
-          { ...currentArgs, paginationOpts: { numItems: initialNumItems, cursor: null } } as Record<string, Value>,
-          { token: await resolveToken(), url: deploymentUrl },
-        ) as PaginationResult<Item>
-        return { page: convexToJson(result.page as Value), isDone: result.isDone }
-      }
-      // A refresh in the browser keeps the server's page.
-      return storedPage()
-    },
+    fetchFirstPage,
     { server, lazy, deep: false, immediate: initialArgs !== 'skip' },
   )
 

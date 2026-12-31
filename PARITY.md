@@ -861,7 +861,7 @@ Surface a Vue app expects and `convex/react` has no reason to ship.
 - **Pinned by** · `test/nuxt/use-async-query.test.ts` (among them "drops the fetched value of the args
   before", "does not bring it back for the same args, read in between or not", "keeps it with live: false, until
   refresh"), `test/nuxt/public-surface.test.ts`,
-  `test/e2e/hydration-recovery.test.ts`
+  `test/e2e/hydration-recovery.test.ts`, `test/e2e/extract-handlers.test.ts`
 - **Why** · the Nuxt-idiomatic data layer: `useAsyncData`-style SSR fetch → payload hydration →
   live subscription upgrade. Lives under `runtime/nuxt/` (it imports `#app`) but deliberately
   **not** in the ported `nuxt/index.ts`, which maps file-for-file to `nextjs/index.ts` — hence
@@ -1146,7 +1146,8 @@ exchange to one route is the additive mitigation. Without it, an exchange warns,
 - **Port** · [`nuxt/composables/use-async-paginated-query.ts`](./src/runtime/nuxt/composables/use-async-paginated-query.ts)
   — `useAsyncPaginatedQuery` / `useConvexAsyncPaginatedQuery`, returning `usePaginatedQuery`'s
   `{ results, status, isLoading, loadMore }` plus `{ error, refresh }`; exported from `nuxt/app.ts`
-- **Pinned by** · `test/nuxt/use-async-paginated-query.test.ts` (among them "keeps it through a browser refresh, and loadMore waits for the live page", "does not bring it back when the live query fails later"), `test/nuxt/public-surface.test.ts`
+- **Pinned by** · `test/nuxt/use-async-paginated-query.test.ts` (among them "keeps it through a browser refresh, and loadMore waits for the live page", "does not bring it back when the live query fails later"), `test/nuxt/public-surface.test.ts`,
+  `test/e2e/extract-handlers.test.ts`
 - **Why** · A-04 for lists: the first page is fetched with `fetchQuery` during SSR
   (`paginationOpts: { numItems, cursor: null }`) and hydrated from the payload; on the client
   `usePaginatedQuery` takes over and its first page replaces the server one. Client-side
