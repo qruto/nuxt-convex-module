@@ -1,5 +1,32 @@
 # Changelog
 
+## v0.17.2
+
+[compare changes](https://github.com/qruto/nuxt-convex-module/compare/v0.17.1...v0.17.2)
+
+### 🩹 Fixes
+
+#### Queries
+
+- Load page queries with extractAsyncDataHandlers on ([#248](https://github.com/qruto/nuxt-convex-module/pull/248))
+
+### 🏡 Chore
+
+#### Dev dependencies
+
+- Bump the all-non-major group with 3 updates ([#246](https://github.com/qruto/nuxt-convex-module/pull/246))
+- Bump fallow from 3.59.1 to 4.0.1 ([#247](https://github.com/qruto/nuxt-convex-module/pull/247))
+
+### 🤖 CI
+
+#### Dependencies
+
+- Bump the actions group across 1 directory with 2 updates ([#245](https://github.com/qruto/nuxt-convex-module/pull/245))
+
+### ❤️ Contributors
+
+- Slava Razum ([@slavarazum](https://github.com/slavarazum))
+
 ## v0.17.1
 
 [compare changes](https://github.com/qruto/nuxt-convex-module/compare/v0.17.0...v0.17.1)
