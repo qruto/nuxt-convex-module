@@ -55,6 +55,16 @@ describe('basic fixture', () => {
     expect(queryCalls[0]!.body).toContain('greetings')
   })
 
+  // PARITY: A-23
+  it('reads a query two components use from the deployment once per render', async () => {
+    stub.requests.length = 0
+    const html = await $fetch<string>('/')
+    expect(html).toMatch(/data-test="async-again">\s*hello-from-convex/)
+    expect(stub.requests.filter(r => r.url === '/api/query')).toHaveLength(1)
+    await $fetch('/')
+    expect(stub.requests.filter(r => r.url === '/api/query')).toHaveLength(2)
+  })
+
   it('serves the Nitro auto-imported fetchQuery from a server route', async () => {
     const result = await $fetch<{ value: string }>('/api/greeting')
     expect(result.value).toBe('hello-from-convex')

@@ -240,6 +240,7 @@ source.
 | `vue/components/convex-image.ts` | `<ConvexImage>` over `useStorageUrl` | A-17 |
 | `nuxt/csp.ts`, `nuxt/security.ts` | Convex-aware CSP + `nuxt-security` route rules | A-11 |
 | `nuxt/config.ts`, `nuxt/strip-trailing-slashes.ts`, `src/module.ts`, `src/functions-dir.ts` | module wiring | A-09 |
+| `nuxt/read-once.ts` | one server read per query and render, for `useAsyncQuery` and `useAsyncPaginatedQuery` | A-23 |
 | `nuxt/private-response.ts` | the Nitro hook that keeps a response with a visitor's session out of every cache | A-22 |
 | `vue/query-values.ts` | `plainArgs`, the copy of a query's args the composables keep, and `throwingComputed`, a computed that throws on every read | D-24, D-02 |
 | `vue/random-id.ts` | a UUID without `crypto.randomUUID` | F-10 |
@@ -1130,6 +1131,32 @@ exchange to one route is the additive mitigation. Without it, an exchange warns,
   headers. A handler that sends its response itself, such as a proxy or a redirect, is covered through `writeHead`.
   Every caching header is written, not only the ones already set: Nuxt renders an error page in a request of its
   own, which no caching rule matches, and Netlify adds its own header for an `isr` rule to a response without one.
+
+##### A-23 — a query is read once per server render
+
+- **Port** · [`nuxt/read-once.ts`](./src/runtime/nuxt/read-once.ts), used through `useAsyncQueryContext` by A-04 and A-16
+- **Pinned by** · `test/unit-server/ssr-read-once.test.ts` (among them "is fetched again for other args, another
+  token and another render", "is fetched again by refresh, and after a read that failed"); `test/e2e/basic.test.ts` — "reads a
+  query two components use from the deployment once per render"
+- **On sync** · keep. `convex/react` dedupes on its one WebSocket, which a server render does not open
+- **Why** · `useAsyncData` runs a second handler for the same key again, cancelling the first or repeating it once
+  that has settled, so a page and a component reading one query cost two calls to the deployment on every render. The first
+  fetch of each call shares the render's read of the same query, args and token, as `React.cache` shares one in
+  Next. The reads are held by the Nuxt app, which on the server lives for one request, so none reaches another visitor.
+  A failed read is asked for again, and so is everything a `refresh` on the server fetches. Data a render writes and then reads
+  through a second composable needs that `refresh`.
+
+##### A-24 — no token request for a request that carries no session
+
+- **Port** · `mayCarrySession` in [`better-auth/vue/token-store.ts`](./src/runtime/better-auth/vue/token-store.ts), read by
+  [`better-auth/vue/plugin.server.ts`](./src/runtime/better-auth/vue/plugin.server.ts)
+- **Pinned by** · `test/unit/auth/vue/plugin-server.test.ts` — "is rendered signed out without asking the
+  deployment"; `test/e2e/ssr-auth.test.ts` — "asks the deployment for a token only when the request could carry a session"
+- **On sync** · keep. Upstream's root layout calls `getToken()` on every render
+- **Why** · a first visit or a crawler sends no cookie, and the deployment could only answer that nobody is signed in: a
+  round trip on the pages where speed matters most. The rule reads what is absent, never what a cookie means, because an app can rename
+  Better Auth's cookies: any cookie, an `Authorization` header (the bearer plugin) or an API key header still asks.
+  An app that reads its session from another header of its own calls `convexBetterAuthNuxt(event).getToken()` itself, which always asks.
 
 #### Tooling
 

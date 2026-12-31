@@ -10,7 +10,7 @@
 // loading flash, no client refetch. The `app` entry (`../app.ts`) carries the
 // user-facing module doc.
 
-import { useAsyncData, useRuntimeConfig, useState } from '#app'
+import { useAsyncData, useNuxtApp, useRuntimeConfig, useState } from '#app'
 import { computed, shallowRef, toValue, watch, type ComputedRef, type MaybeRefOrGetter, type ShallowRef } from 'vue'
 import type { FunctionArgs, FunctionReference, FunctionReference_future, FunctionReturnType } from 'convex/server'
 import { getFunctionName, makeFunctionReference } from 'convex/server'
@@ -20,6 +20,7 @@ import { useConvex } from '../../vue/client'
 import { useConvexQueries, type RequestForQueries } from '../../vue/composables/use-queries'
 import { CONVEX_INITIAL_TOKEN_KEY } from '../config'
 import { fetchQuery } from '../index'
+import { readOnce } from '../read-once'
 import { stripTrailingSlashes } from '../strip-trailing-slashes'
 
 /**
@@ -157,6 +158,9 @@ function argsJson(args: unknown): string {
  * (override with `options.key`). Reactive args are honored by the live
  * subscription; the payload only matters for first paint.
  *
+ * On the server, calls for the same query, args and token share one read per
+ * render; `refresh` there reads again.
+ *
  * Pass `'skip'` as args (or a getter returning it) to pause the query — no
  * fetch runs and no subscription opens until args become real.
  *
@@ -186,7 +190,7 @@ export function useAsyncQuery<Query extends FunctionReference<'query'> | Functio
   const initialArgs = toValue(args) ?? {}
   const key = options.key ?? defaultAsyncQueryKey(queryName, initialArgs)
 
-  const { client, deploymentUrl, resolveToken } = useAsyncQueryContext(token)
+  const { client, deploymentUrl, resolveToken, readOnServer } = useAsyncQueryContext(token)
 
   // Named, not inline: Nuxt's `experimental.extractAsyncDataHandlers` moves an
   // inline handler into a chunk of its own and loses this function's
@@ -203,10 +207,9 @@ export function useAsyncQuery<Query extends FunctionReference<'query'> | Functio
           + 'Set NUXT_PUBLIC_CONVEX_URL or `convex.url` in nuxt.config.',
         )
       }
-      const value = await fetchQuery(queryReference, currentArgs as FunctionArgs<Query>, {
-        token: await resolveToken(),
-        url: deploymentUrl,
-      })
+      const authToken = await resolveToken()
+      const value = await readOnServer(`${queryName}:${argsJson(currentArgs)}`, authToken, () =>
+        fetchQuery(queryReference, currentArgs as FunctionArgs<Query>, { token: authToken, url: deploymentUrl }))
       return { value: convexToJson(value as Value) }
     }
     if (!client) {
@@ -344,6 +347,9 @@ export function useAsyncQuery<Query extends FunctionReference<'query'> | Functio
  * - The deployment URL — the async handler runs outside the Nuxt context
  *   (its `await`s drop the async-local store), where `useRuntimeConfig()`,
  *   which `fetchQuery` falls back to, would throw.
+ * - The render, for `readOnServer`: the first fetch of each call shares what
+ *   this render already read for the same query, args and token. A `refresh`
+ *   on the server asks again.
  *
  * @internal
  */
@@ -357,7 +363,14 @@ export function useAsyncQueryContext(token: AsyncQueryOptions['token']) {
     const resolved = typeof token === 'function' ? await token() : token ?? initialToken.value
     return resolved ?? undefined
   }
-  return { client, deploymentUrl, resolveToken }
+  const nuxtApp = import.meta.server ? useNuxtApp() : undefined
+  let first = true
+  const readOnServer = <T>(read: string, authToken: string | undefined, fetch: () => Promise<T>): Promise<T> => {
+    if (!nuxtApp || !first) return fetch()
+    first = false
+    return readOnce(nuxtApp, JSON.stringify([read, authToken]), fetch)
+  }
+  return { client, deploymentUrl, resolveToken, readOnServer }
 }
 
 /** Payload key for a query + initial args. Exported for tests. @internal */

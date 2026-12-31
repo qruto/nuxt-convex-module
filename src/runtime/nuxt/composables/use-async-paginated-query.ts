@@ -119,7 +119,7 @@ export function useAsyncPaginatedQuery<Query extends PaginatedQueryReference>(
   const initialArgs = toValue(args)
   const key = options.key ?? defaultAsyncPaginatedQueryKey(queryName, initialArgs, initialNumItems)
 
-  const { client, deploymentUrl, resolveToken } = useAsyncQueryContext(token)
+  const { client, deploymentUrl, resolveToken, readOnServer } = useAsyncQueryContext(token)
 
   // The page already on screen, once there is one to read.
   let storedPage: () => AsyncPaginatedQueryPayload = () => null
@@ -141,11 +141,10 @@ export function useAsyncPaginatedQuery<Query extends PaginatedQueryReference>(
       }
       // A plain query reference: `fetchQuery`'s args tuple is conditional on
       // the reference type and cannot resolve against the generic `Query`.
-      const result = await fetchQuery(
-        query as FunctionReference<'query'>,
-        { ...currentArgs, paginationOpts: { numItems: initialNumItems, cursor: null } } as Record<string, Value>,
-        { token: await resolveToken(), url: deploymentUrl },
-      ) as PaginationResult<Item>
+      const authToken = await resolveToken()
+      const pageArgs = { ...currentArgs, paginationOpts: { numItems: initialNumItems, cursor: null } } as Record<string, Value>
+      const result = await readOnServer(`${queryName}:${argsJson(pageArgs)}`, authToken, () =>
+        fetchQuery(query as FunctionReference<'query'>, pageArgs, { token: authToken, url: deploymentUrl })) as PaginationResult<Item>
       return { page: convexToJson(result.page as Value), isDone: result.isDone }
     }
     // A refresh in the browser keeps the server's page.

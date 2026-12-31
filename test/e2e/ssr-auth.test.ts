@@ -51,6 +51,18 @@ describe('server-rendered auth state', () => {
     expect(together).toEqual(['signed-in', 'loading', 'signed-in', 'loading'])
   })
 
+  // PARITY: A-24
+  it('asks the deployment for a token only when the request could carry a session', async () => {
+    const tokenRequests = async (headers: Record<string, string>) => {
+      stub.requests.length = 0
+      await $fetch('/', { headers })
+      return stub.requests.filter(request => request.url === '/api/auth/convex/token').length
+    }
+    expect(await tokenRequests({})).toBe(0)
+    expect(await tokenRequests(SIGNED_IN)).toBe(1)
+    expect(await tokenRequests({ authorization: 'Bearer abc' })).toBe(1)
+  })
+
   it('hydrates a signed-in render without a mismatch', async () => {
     const page = await createPage()
     const errors: string[] = []
