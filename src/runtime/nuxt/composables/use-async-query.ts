@@ -188,41 +188,46 @@ export function useAsyncQuery<Query extends FunctionReference<'query'> | Functio
 
   const { client, deploymentUrl, resolveToken } = useAsyncQueryContext(token)
 
-  const asyncData = useAsyncData<AsyncQueryPayload>(
-    key,
-    async (): Promise<AsyncQueryPayload> => {
-      const currentArgs = toValue(args) ?? {}
-      if (currentArgs === 'skip') {
-        return null
-      }
-      if (import.meta.server) {
-        if (!deploymentUrl) {
-          throw new Error(
-            '`useAsyncQuery` could not fetch during SSR: no Convex deployment URL is configured. '
-            + 'Set NUXT_PUBLIC_CONVEX_URL or `convex.url` in nuxt.config.',
-          )
-        }
-        const value = await fetchQuery(queryReference, currentArgs as FunctionArgs<Query>, {
-          token: await resolveToken(),
-          url: deploymentUrl,
-        })
-        return { value: convexToJson(value as Value) }
-      }
-      if (!client) {
+  // Named, not inline: Nuxt's `experimental.extractAsyncDataHandlers` moves an
+  // inline handler into a chunk of its own and loses this function's
+  // parameters on the way ("args is not defined").
+  const fetchOnce = async (): Promise<AsyncQueryPayload> => {
+    const currentArgs = toValue(args) ?? {}
+    if (currentArgs === 'skip') {
+      return null
+    }
+    if (import.meta.server) {
+      if (!deploymentUrl) {
         throw new Error(
-          '`useAsyncQuery` could not fetch on the client: no Convex client is available. '
+          '`useAsyncQuery` could not fetch during SSR: no Convex deployment URL is configured. '
           + 'Set NUXT_PUBLIC_CONVEX_URL or `convex.url` in nuxt.config.',
         )
       }
-      // One-shot read through the live client — resolved from the local
-      // store when the subscription below already has a value, so the
-      // `live: true` path never issues a duplicate network request.
-      const json = argsJson(currentArgs)
-      const value = await client.query(queryReference, currentArgs as FunctionArgs<Query>)
-      const entry = { value: convexToJson(value as Value) }
-      fetchedArgs.set(entry, json)
-      return entry
-    },
+      const value = await fetchQuery(queryReference, currentArgs as FunctionArgs<Query>, {
+        token: await resolveToken(),
+        url: deploymentUrl,
+      })
+      return { value: convexToJson(value as Value) }
+    }
+    if (!client) {
+      throw new Error(
+        '`useAsyncQuery` could not fetch on the client: no Convex client is available. '
+        + 'Set NUXT_PUBLIC_CONVEX_URL or `convex.url` in nuxt.config.',
+      )
+    }
+    // One-shot read through the live client — resolved from the local
+    // store when the subscription below already has a value, so the
+    // `live: true` path never issues a duplicate network request.
+    const json = argsJson(currentArgs)
+    const value = await client.query(queryReference, currentArgs as FunctionArgs<Query>)
+    const entry = { value: convexToJson(value as Value) }
+    fetchedArgs.set(entry, json)
+    return entry
+  }
+
+  const asyncData = useAsyncData<AsyncQueryPayload>(
+    key,
+    fetchOnce,
     {
       server,
       lazy,
